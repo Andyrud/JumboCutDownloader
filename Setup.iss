@@ -1,7 +1,9 @@
-﻿[Setup]
+﻿; Change this filename when replacing the artwork to refresh Windows icon caches.
+#define ShortcutIcon "jcd-icon-v2.ico"
+[Setup]
 AppId=JumboCutDownloader.Online
 AppName=Jumbo Cut Downloader
-AppVersion=1.6
+AppVersion=1.6.1
 DefaultDirName={localappdata}\Programs\Jumbo Cut Downloader
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -11,9 +13,9 @@ WizardStyle=modern
 ShowLanguageDialog=yes
 UsePreviousLanguage=no
 SetupIconFile=jcd_icon.ico
-UninstallDisplayIcon={app}\JumboCutDownloader.exe
+UninstallDisplayIcon={app}\_internal\{#ShortcutIcon}
 OutputDir=dist
-OutputBaseFilename=JumboCutDownloader-1.6-Setup
+OutputBaseFilename=JumboCutDownloader-1.6.1-Setup
 Compression=lzma2/fast
 SolidCompression=yes
 ArchiveExtraction=full
@@ -46,6 +48,7 @@ ru.Failed=Не удалось подготовить компоненты. Пр�
 Name: desktopicon; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Files]
+Source: "jcd_icon.ico"; DestDir: "{app}\_internal"; DestName: "{#ShortcutIcon}"; Flags: ignoreversion
 Source: "dist\JumboCutDownloader\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{tmp}\packages\*"; DestDir: "{app}\_internal"; Flags: external recursesubdirs ignoreversion
@@ -55,8 +58,8 @@ Source: "languages\en.txt"; Languages: en; DestDir: "{app}\_internal"; DestName:
 Source: "languages\ru.txt"; Languages: ru; DestDir: "{app}\_internal"; DestName: "language.txt"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\Jumbo Cut Downloader"; Filename: "{app}\JumboCutDownloader.exe"
-Name: "{userdesktop}\Jumbo Cut Downloader"; Filename: "{app}\JumboCutDownloader.exe"; Tasks: desktopicon
+Name: "{userprograms}\Jumbo Cut Downloader"; Filename: "{app}\JumboCutDownloader.exe"; IconFilename: "{app}\_internal\{#ShortcutIcon}"; IconIndex: 0
+Name: "{userdesktop}\Jumbo Cut Downloader"; Filename: "{app}\JumboCutDownloader.exe"; IconFilename: "{app}\_internal\{#ShortcutIcon}"; IconIndex: 0; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\JumboCutDownloader.exe"; Description: "{cm:Launch}"; Flags: postinstall nowait skipifsilent

@@ -28,7 +28,7 @@ Install [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7.3 with Russian langu
 ISCC.exe Setup.iss
 ~~~
 
-The distributable is **dist/JumboCutDownloader-1.6-Setup.exe**. The intermediate executable in dist/JumboCutDownloader needs the external packages provided by setup.
+The distributable is **dist/JumboCutDownloader-1.6.1-Setup.exe**. The intermediate executable in dist/JumboCutDownloader needs the external packages provided by setup.
 
 Online.spec analyzes yt-dlp imports and excludes yt-dlp and EJS from the bundle. Setup.iss downloads the packages during installation and checks SHA-256 hashes. Update the URLs, checksums and requirements.txt together when changing versions.
 
@@ -44,3 +44,5 @@ Keep configuration, cookies, logs and build output out of commits.
 ## Release checklist
 
 Run **python -m unittest discover**. Keep VERSION in app_update.py, AppVersion and OutputBaseFilename in Setup.iss, and the download links in README.md in sync. Tag releases as vX.Y or vX.Y.Z. Upload JumboCutDownloader-X.Y-Setup.exe (matching the full tag without the v) to a draft release. Verify the SHA-256 digest and publish as the latest stable release.
+
+When the logo changes, increment the artwork version in ShortcutIcon in Setup.iss so Windows loads a fresh icon for installed shortcuts.

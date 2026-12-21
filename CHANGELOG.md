@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.6.1](https://github.com/Andyrud/JumboCutDownloader/releases/tag/v1.6.1)
+
+- Desktop and Start menu shortcuts now use a dedicated versioned icon to avoid stale artwork after upgrades.
+
 ## [1.6](https://github.com/Andyrud/JumboCutDownloader/releases/tag/v1.6)
 
 - Check for stable GitHub releases at startup or from the JCD menu.

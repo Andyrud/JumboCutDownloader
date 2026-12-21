@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 
 from localization import tr_text
 
-VERSION = "1.6"
+VERSION = "1.6.1"
 REPO = "Andyrud/JumboCutDownloader"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES = f"https://github.com/{REPO}/releases"
