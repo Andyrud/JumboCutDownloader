@@ -211,5 +211,22 @@
   "Installed the latest Deno release in _internal.": "Deno успешно обновлен в папке _internal до актуального релиза!",
   "Deno update failed: {0}": "Ошибка обновления Deno: {0}",
   "Interface language": "Язык интерфейса",
-  "Language saved. Reopen the app to apply it without interrupting this session.": "Язык сохранён. Чтобы не прерывать работу, он изменится при следующем запуске программы."
+  "Language saved. Reopen the app to apply it without interrupting this session.": "Язык сохранён. Чтобы не прерывать работу, он изменится при следующем запуске программы.",
+  "Unexpected release version.": "Неизвестный формат версии.",
+  "No verifiable Windows installer was found in the release.": "В релизе нет установщика Windows с проверяемой контрольной суммой.",
+  "The installer could not be verified.": "Установщик не прошёл проверку.",
+  "App updates": "Обновления программы",
+  "Check for updates…": "Проверить обновления…",
+  "Check on startup": "Проверять при запуске",
+  "Release history": "История версий",
+  "JCD v{0} is up to date.": "Установлена актуальная версия JCD v{0}.",
+  "Update failed. Please try again later.": "Не удалось выполнить обновление. Повторите попытку позже.",
+  "JCD v{0} is available. Finish your current task and check again.": "Доступна JCD v{0}. Завершите текущую задачу и повторите проверку.",
+  "Update JCD from v{0} to v{1}?": "Обновить JCD с v{0} до v{1}?",
+  "Download the installer ({0:.1f} MB), close JCD and restart after setup? Unsaved clips will be lost. Setup needs internet access.": "Скачать установщик ({0:.1f} МБ), закрыть JCD и запустить снова после установки? Несохранённые отрезки будут потеряны. Для установки нужен интернет.",
+  "Update now": "Обновить сейчас",
+  "Later": "Позже",
+  "Downloading JCD v{0}…": "Загрузка JCD v{0}…",
+  "Cancel": "Отмена",
+  "Wait for the current task to finish.": "Дождитесь завершения текущей задачи."
 }

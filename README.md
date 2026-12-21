@@ -1,8 +1,8 @@
 ![Jumbo Cut Downloader for Windows](docs/banner.svg)
 
 <p align="center">
-  <a href="https://github.com/Andyrud/JumboCutDownloader/releases/download/v1.5/JumboCutDownloader-1.5-Setup.exe"><img src="docs/download.svg" width="320" alt="Download for Windows"></a><br>
-  <strong>v1.5 · Windows x64 · English and Russian</strong><br>
+  <a href="https://github.com/Andyrud/JumboCutDownloader/releases/download/v1.6/JumboCutDownloader-1.6-Setup.exe"><img src="docs/download.svg" width="320" alt="Download for Windows"></a><br>
+  <strong>v1.6 · Windows x64 · English and Russian</strong><br>
   <a href="https://github.com/Andyrud/JumboCutDownloader/releases">All releases</a> ·
   <a href="CHANGELOG.md">What's new</a> ·
   <a href="https://github.com/Andyrud/JumboCutDownloader/issues/new/choose">Report an issue</a>
@@ -14,9 +14,17 @@
 
 ## Install
 
-[Download the Windows installer](https://github.com/Andyrud/JumboCutDownloader/releases/download/v1.5/JumboCutDownloader-1.5-Setup.exe) and choose English or Russian. Setup downloads yt-dlp, EJS, Deno and FFmpeg from PyPI and GitHub and verifies their SHA-256 checksums. You need an internet connection. Python is included.
+[Download the Windows installer](https://github.com/Andyrud/JumboCutDownloader/releases/download/v1.6/JumboCutDownloader-1.6-Setup.exe) and choose English or Russian. Setup downloads yt-dlp, EJS, Deno and FFmpeg from PyPI and GitHub and verifies their SHA-256 checksums. You need an internet connection. Python is included.
 
 The app starts in the language you selected during setup. Use the language menu in the top bar to switch. If a link, video or export is active, the change takes effect the next time you open the app.
+
+## Update JCD
+
+Open **JCD → Check for updates** in the top bar. The installed app also checks GitHub for a stable release at startup. Turn off **Check on startup** in the same menu to use manual checks only.
+
+Choose **Later** to keep working. **Update now** downloads the Windows installer and verifies its size and SHA-256 against the GitHub release. Save your clips first. JCD closes for installation and reopens when setup succeeds. The existing installation folder, language preference and settings are retained.
+
+**Coming from v1.5 or earlier?** Run the v1.6 installer once to enable in-app updates.
 
 ## Save a clip
 

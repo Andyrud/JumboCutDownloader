@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=JumboCutDownloader.Online
 AppName=Jumbo Cut Downloader
-AppVersion=1.5
+AppVersion=1.6
 DefaultDirName={localappdata}\Programs\Jumbo Cut Downloader
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -13,7 +13,7 @@ UsePreviousLanguage=no
 SetupIconFile=jcd_icon.ico
 UninstallDisplayIcon={app}\JumboCutDownloader.exe
 OutputDir=dist
-OutputBaseFilename=JumboCutDownloader-1.5-Setup
+OutputBaseFilename=JumboCutDownloader-1.6-Setup
 Compression=lzma2/fast
 SolidCompression=yes
 ArchiveExtraction=full
@@ -61,7 +61,15 @@ Name: "{userdesktop}\Jumbo Cut Downloader"; Filename: "{app}\JumboCutDownloader.
 [Run]
 Filename: "{app}\JumboCutDownloader.exe"; Description: "{cm:Launch}"; Flags: postinstall nowait skipifsilent
 
+Filename: "{app}\JumboCutDownloader.exe"; Flags: nowait skipifnotsilent; Check: IsAppUpdate
+
 [Code]
+function IsAppUpdate: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:JCDUPDATE|0}') = '1');
+end;
+
+
 var
   Page: TDownloadWizardPage;
 

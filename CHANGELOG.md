@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.6](https://github.com/Andyrud/JumboCutDownloader/releases/tag/v1.6)
+
+- Check for stable GitHub releases at startup or from the JCD menu.
+- Confirm before downloading. Cancel downloads or defer installation while working.
+- Verify installer size and SHA-256, install in place and reopen JCD after setup.
+
 ## [1.5](https://github.com/Andyrud/JumboCutDownloader/releases/tag/v1.5)
 
 - Choose English or Russian in setup and in the app. The installer sets the initial language.

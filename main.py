@@ -1,4 +1,6 @@
 import localization
+from app_update import VERSION
+from update_menu import UpdateMenu
 from localization import tr_text
 import json
 import os
@@ -70,7 +72,7 @@ class MainWindow(QMainWindow):
         self.url_history = self.cfg.get("url_history", [])
         self.max_history = self.cfg.get("max_history", 10)
 
-        self.setWindowTitle("Jumbo Cut Downloader (JCD) v1.5")
+        self.setWindowTitle(f"Jumbo Cut Downloader (JCD) v{VERSION}")
         self.resize(1260, 890)
         self.setMinimumSize(1080, 720)
 
@@ -130,6 +132,7 @@ class MainWindow(QMainWindow):
                 "Language saved. Reopen the app to apply it without interrupting this session."))
             return
         app = QApplication.instance()
+        self.app_updates.stop()
         localization.set_language(app, lang)
         app.main_window = MainWindow()
         app.main_window.setGeometry(self.geometry())
@@ -138,6 +141,7 @@ class MainWindow(QMainWindow):
         self.deleteLater()
 
     def closeEvent(self, event):
+        self.app_updates.stop()
         try:
             self.media_player.stop()
             self.media_player.setSource(QUrl())
@@ -264,9 +268,7 @@ class MainWindow(QMainWindow):
             lbl_logo_icon.setPixmap(create_vector_icon("film", "#38bdf8", 22).pixmap(22, 22))
         logo_layout.addWidget(lbl_logo_icon)
 
-        lbl_logo_text = QLabel("JCD")
-        lbl_logo_text.setObjectName("logoText")
-        logo_layout.addWidget(lbl_logo_text)
+        self.app_updates = UpdateMenu(self, logo_layout, save_config)
         top_bar.addWidget(logo_box)
 
         main_layout.addLayout(top_bar)
