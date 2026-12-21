@@ -3,7 +3,7 @@ from pathlib import Path
 import yt_dlp
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('downloader.py', '.'), ('trimmer.py', '.'), ('batch_trimmer.py', '.'), ('updater.py', '.'), ('timeline_slider.py', '.'), ('ffmpeg_helper.py', '.'), ('icon_helper.py', '.'), ('cache_helper.py', '.'), ('jcd_icon.png', '.'), ('jcd_icon.ico', '.')]
+datas = [("ru.json", "."), ('downloader.py', '.'), ('trimmer.py', '.'), ('batch_trimmer.py', '.'), ('updater.py', '.'), ('timeline_slider.py', '.'), ('ffmpeg_helper.py', '.'), ('icon_helper.py', '.'), ('cache_helper.py', '.'), ('jcd_icon.png', '.'), ('jcd_icon.ico', '.')]
 binaries = []
 hiddenimports = []
 tmp_ret = collect_all('yt_dlp')

@@ -1,3 +1,5 @@
+import localization
+from localization import tr_text
 import json
 import os
 import shutil
@@ -68,7 +70,7 @@ class MainWindow(QMainWindow):
         self.url_history = self.cfg.get("url_history", [])
         self.max_history = self.cfg.get("max_history", 10)
 
-        self.setWindowTitle("Jumbo Cut Downloader (JCD) v1.4")
+        self.setWindowTitle("Jumbo Cut Downloader (JCD) v1.5")
         self.resize(1260, 890)
         self.setMinimumSize(1080, 720)
 
@@ -109,6 +111,32 @@ class MainWindow(QMainWindow):
         self.media_player.positionChanged.connect(self._on_player_position_changed)
         self.media_player.durationChanged.connect(self._on_player_duration_changed)
 
+    def _choose_language(self, index):
+        lang = self.language_combo.itemData(index)
+        try:
+            localization.PREFERENCE.write_text(lang, encoding="utf-8")
+        except OSError as error:
+            self.language_combo.setCurrentIndex(self.language_combo.findData(localization.language()))
+            QMessageBox.warning(self, tr_text("Error"), str(error))
+            return
+        if lang == localization.language():
+            return
+        # Keep active downloads and unsaved clips in the current window.
+        workers = (self.stream_worker, self.download_worker, self.trim_worker,
+                   self.batch_trim_worker, self.update_ytdlp_worker, self.update_deno_worker)
+        if (self.list_cuts.count() or self.media_player.source().isValid()
+                or self.combo_url.currentText() or any(w and w.isRunning() for w in workers)):
+            QMessageBox.information(self, "English / Русский", tr_text(
+                "Language saved. Reopen the app to apply it without interrupting this session."))
+            return
+        app = QApplication.instance()
+        localization.set_language(app, lang)
+        app.main_window = MainWindow()
+        app.main_window.setGeometry(self.geometry())
+        app.main_window.show()
+        self.hide()
+        self.deleteLater()
+
     def closeEvent(self, event):
         try:
             self.media_player.stop()
@@ -138,7 +166,7 @@ class MainWindow(QMainWindow):
         folder_layout.setContentsMargins(8, 4, 8, 4)
         folder_layout.setSpacing(6)
 
-        lbl_folder_title = QLabel("Папка:")
+        lbl_folder_title = QLabel(tr_text('Folder:'))
         lbl_folder_title.setObjectName("mutedLabel")
         folder_layout.addWidget(lbl_folder_title)
 
@@ -147,12 +175,12 @@ class MainWindow(QMainWindow):
         self.lbl_folder_path.setObjectName("folderPathLabel")
         folder_layout.addWidget(self.lbl_folder_path)
 
-        btn_change_folder = QPushButton("Выбрать")
+        btn_change_folder = QPushButton(tr_text('Browse'))
         btn_change_folder.setObjectName("btnSecondary")
         btn_change_folder.clicked.connect(self._choose_folder)
         folder_layout.addWidget(btn_change_folder)
 
-        btn_open_folder = QPushButton("↗ Открыть")
+        btn_open_folder = QPushButton(tr_text('↗ Open'))
         btn_open_folder.setObjectName("btnAccentSecondary")
         btn_open_folder.clicked.connect(self._open_folder)
         folder_layout.addWidget(btn_open_folder)
@@ -161,8 +189,8 @@ class MainWindow(QMainWindow):
         # Cookies Selector (Expanded browser list for 18+ and restricted videos)
         self.combo_cookies = QComboBox()
         self.combo_cookies.setObjectName("qualityCombo")
-        self.combo_cookies.setToolTip("Авторизация для видео 18+ и закрытых роликов через сессию браузера")
-        self.combo_cookies.addItem("🍪 Без куков", "none")
+        self.combo_cookies.setToolTip(tr_text('Use a signed-in browser session to access videos available to your account'))
+        self.combo_cookies.addItem(tr_text('🍪 No cookies'), "none")
         self.combo_cookies.addItem("🦊 Firefox", "firefox")
         self.combo_cookies.addItem("🌐 Google Chrome", "chrome")
         self.combo_cookies.addItem("🌀 Microsoft Edge", "edge")
@@ -182,33 +210,40 @@ class MainWindow(QMainWindow):
         # History Capacity Selector
         self.combo_hist_limit = QComboBox()
         self.combo_hist_limit.setObjectName("qualityCombo")
-        self.combo_hist_limit.setToolTip("Сколько ссылок сохранять в истории")
+        self.combo_hist_limit.setToolTip(tr_text('Number of links to keep in history'))
         for lim in [5, 10, 20, 50]:
-            self.combo_hist_limit.addItem(f"🕒 История: {lim}", lim)
+            self.combo_hist_limit.addItem(tr_text('🕒 History: {0}', lim), lim)
         idx_lim = self.combo_hist_limit.findData(self.max_history)
         if idx_lim >= 0:
             self.combo_hist_limit.setCurrentIndex(idx_lim)
         self.combo_hist_limit.currentIndexChanged.connect(self._on_hist_limit_changed)
         top_bar.addWidget(self.combo_hist_limit)
 
+        self.language_combo = QComboBox()
+        self.language_combo.setObjectName("qualityCombo")
+        self.language_combo.addItem("English", "en")
+        self.language_combo.addItem("Русский", "ru")
+        self.language_combo.setCurrentIndex(self.language_combo.findData(localization.language()))
+        self.language_combo.setToolTip(tr_text("Interface language"))
+        self.language_combo.activated.connect(self._choose_language)
+        top_bar.addWidget(self.language_combo)
         top_bar.addStretch()
 
         # DUAL UPDATE BUTTONS (yt-dlp and Deno with in-place progress)
         self.btn_update_ytdlp = QPushButton(" yt-dlp")
         self.btn_update_ytdlp.setIcon(create_vector_icon("refresh", "#38bdf8", 15))
         self.btn_update_ytdlp.setObjectName("btnUpdate")
-        self.btn_update_ytdlp.setToolTip("Проверить и обновить yt-dlp в фоновом режиме")
+        self.btn_update_ytdlp.setToolTip(tr_text('Check for yt-dlp updates in the background'))
         self.btn_update_ytdlp.clicked.connect(self._start_update_ytdlp)
         top_bar.addWidget(self.btn_update_ytdlp)
 
         self.btn_update_deno = QPushButton(" Deno")
         self.btn_update_deno.setIcon(create_vector_icon("refresh", "#34d399", 15))
         self.btn_update_deno.setObjectName("btnUpdate")
-        self.btn_update_deno.setToolTip("Проверить и скачать актуальный релиз Deno.exe")
+        self.btn_update_deno.setToolTip(tr_text('Download the latest Deno release'))
         self.btn_update_deno.clicked.connect(self._start_update_deno)
         top_bar.addWidget(self.btn_update_deno)
 
-        # USER REQUEST: "Справа сверху Логотип должет быть не виде кнопки. Используй за место треугольника лого которое нарисовал для ярлыка."
         logo_box = QWidget()
         logo_box.setObjectName("logoBox")
         logo_layout = QHBoxLayout(logo_box)
@@ -237,7 +272,6 @@ class MainWindow(QMainWindow):
         main_layout.addLayout(top_bar)
 
         # =====================================================================
-        # 2. HERO URL BAR (Quality, Checkbox "Без аудио", Workflow Buttons)
         # =====================================================================
         input_bar = QFrame()
         input_bar.setObjectName("heroBar")
@@ -245,7 +279,7 @@ class MainWindow(QMainWindow):
         input_layout.setContentsMargins(8, 8, 8, 8)
         input_layout.setSpacing(8)
 
-        btn_paste = QPushButton("Вставить")
+        btn_paste = QPushButton(tr_text('Paste'))
         btn_paste.setObjectName("btnSecondary")
         btn_paste.clicked.connect(self._paste_clipboard)
         input_layout.addWidget(btn_paste)
@@ -256,7 +290,7 @@ class MainWindow(QMainWindow):
         self.combo_url.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self.combo_url.setObjectName("urlInput")
         if self.combo_url.lineEdit():
-            self.combo_url.lineEdit().setPlaceholderText("Вставьте ссылку или выберите из истории...")
+            self.combo_url.lineEdit().setPlaceholderText(tr_text('Paste a link or select one from history…'))
             self.combo_url.lineEdit().returnPressed.connect(self._start_cached_stream)
             self.combo_url.lineEdit().textEdited.connect(self._on_url_text_edited)
         self.combo_url.activated.connect(self._on_history_item_selected)
@@ -265,10 +299,10 @@ class MainWindow(QMainWindow):
         self.quality_combo = QComboBox()
         self.quality_combo.setObjectName("qualityCombo")
         self.quality_combo.addItem("🎥 1080p Full HD (MP4)", "1080")
-        self.quality_combo.addItem("🔥 Максимальное качество", "best")
-        self.quality_combo.addItem("📺 720p HD (Быстро)", "720")
-        self.quality_combo.addItem("📱 480p SD (Эконом)", "480")
-        self.quality_combo.addItem("🎵 Только аудио (MP3 320k)", "mp3")
+        self.quality_combo.addItem(tr_text('🔥 Best quality'), "best")
+        self.quality_combo.addItem(tr_text('📺 720p HD (Fast)'), "720")
+        self.quality_combo.addItem(tr_text('📱 480p SD (Small)'), "480")
+        self.quality_combo.addItem(tr_text('🎵 Audio only (MP3 320k)'), "mp3")
 
         idx_q = self.quality_combo.findData(self.cfg.get("quality", "1080"))
         if idx_q >= 0:
@@ -276,36 +310,35 @@ class MainWindow(QMainWindow):
         self.quality_combo.currentIndexChanged.connect(self._on_quality_changed)
         input_layout.addWidget(self.quality_combo)
 
-        # Checkbox: "Без аудио"
-        self.chk_no_audio = QCheckBox("Без аудио")
+        self.chk_no_audio = QCheckBox(tr_text('No audio'))
         self.chk_no_audio.setObjectName("chkNoAudio")
-        self.chk_no_audio.setToolTip("Скачивать только видеопоток без звуковой дорожки")
+        self.chk_no_audio.setToolTip(tr_text('Save the video without its audio track'))
         self.chk_no_audio.toggled.connect(self._on_no_audio_toggled)
         input_layout.addWidget(self.chk_no_audio)
 
         self._update_no_audio_state()
 
         # BUTTON 1: Direct Online Stream (Emerald Green)
-        self.btn_online_direct = QPushButton(" Онлайн")
+        self.btn_online_direct = QPushButton(tr_text(' Stream'))
         self.btn_online_direct.setIcon(create_vector_icon("globe", "#ffffff", 16))
         self.btn_online_direct.setObjectName("btnOnlineGreen")
-        self.btn_online_direct.setToolTip("Прямой потоковый онлайн-просмотр без сохранения и без кэша (0 байт на диске)")
+        self.btn_online_direct.setToolTip(tr_text('Play directly without caching the video'))
         self.btn_online_direct.clicked.connect(self._start_direct_stream)
         input_layout.addWidget(self.btn_online_direct)
 
         # BUTTON 2: Fast Temp Cache (Cyan)
-        self.btn_stream = QPushButton(" Онлайн (кэш)")
+        self.btn_stream = QPushButton(tr_text(' Cache'))
         self.btn_stream.setIcon(create_vector_icon("bolt", "#ffffff", 16))
         self.btn_stream.setObjectName("btnStream")
-        self.btn_stream.setToolTip("Временно закэшировать видео для мгновенного отклика плеера (0 мс задержки)")
+        self.btn_stream.setToolTip(tr_text('Download a temporary copy for fast seeking'))
         self.btn_stream.clicked.connect(self._start_cached_stream)
         input_layout.addWidget(self.btn_stream)
 
         # BUTTON 3: Download Full Video (Slate)
-        self.btn_download_full = QPushButton(" Скачать весь ролик")
+        self.btn_download_full = QPushButton(tr_text(' Download video'))
         self.btn_download_full.setIcon(create_vector_icon("download", "#e2e8f0", 16))
         self.btn_download_full.setObjectName("btnSecondary")
-        self.btn_download_full.setToolTip("Скачать полное видео целиком на жесткий диск")
+        self.btn_download_full.setToolTip(tr_text('Save the full video to disk'))
         self.btn_download_full.clicked.connect(self._start_full_download)
         input_layout.addWidget(self.btn_download_full)
 
@@ -335,13 +368,13 @@ class MainWindow(QMainWindow):
         video_header = QHBoxLayout()
         video_header.setContentsMargins(10, 8, 10, 0)
 
-        self.lbl_video_info = QLabel("▶ Готов к загрузке видео")
+        self.lbl_video_info = QLabel(tr_text('▶ Ready to load a video'))
         self.lbl_video_info.setObjectName("videoBadge")
         video_header.addWidget(self.lbl_video_info)
 
         video_header.addStretch()
 
-        self.btn_toggle_mode = QPushButton("⏱ 00:00.000 (сек)")
+        self.btn_toggle_mode = QPushButton(tr_text('⏱ 00:00.000 (sec)'))
         self.btn_toggle_mode.setObjectName("badgeButton")
         self.btn_toggle_mode.clicked.connect(self._toggle_display_mode)
         video_header.addWidget(self.btn_toggle_mode)
@@ -389,21 +422,20 @@ class MainWindow(QMainWindow):
 
         tl_header.addStretch()
 
-        # USER REQUEST: "Там где масштабирование убери описания к кнопкам. Оставь только значки увеличения и отдаления."
         zoom_box = QHBoxLayout()
         zoom_box.setSpacing(4)
 
         self.btn_zoom_full = QPushButton()
         self.btn_zoom_full.setIcon(create_vector_icon("zoom_out", "#cbd5e1", 16))
         self.btn_zoom_full.setObjectName("btnZoomIcon")
-        self.btn_zoom_full.setToolTip("Отдалить: показать всё видео целиком (100%)")
+        self.btn_zoom_full.setToolTip(tr_text('Show the entire timeline'))
         self.btn_zoom_full.clicked.connect(self._on_zoom_full_clicked)
         zoom_box.addWidget(self.btn_zoom_full)
 
         self.btn_zoom_io = QPushButton()
         self.btn_zoom_io.setIcon(create_vector_icon("target", "#38bdf8", 16))
         self.btn_zoom_io.setObjectName("btnZoomIcon")
-        self.btn_zoom_io.setToolTip("Приблизить масштаб таймлинии к отрезку [ I - O ]")
+        self.btn_zoom_io.setToolTip(tr_text('Zoom to the IN–OUT range'))
         self.btn_zoom_io.clicked.connect(self._on_zoom_io_clicked)
         zoom_box.addWidget(self.btn_zoom_io)
 
@@ -426,7 +458,7 @@ class MainWindow(QMainWindow):
         self.btn_jump_in = QPushButton()
         self.btn_jump_in.setIcon(create_vector_icon("jump_in", "#10b981", 18))
         self.btn_jump_in.setObjectName("btnTransport")
-        self.btn_jump_in.setToolTip("Перейти к точке [ IN ]")
+        self.btn_jump_in.setToolTip(tr_text('Go to IN'))
         self.btn_jump_in.clicked.connect(self._jump_to_in)
         controls_bar.addWidget(self.btn_jump_in)
 
@@ -434,7 +466,7 @@ class MainWindow(QMainWindow):
         self.btn_step_back = QPushButton()
         self.btn_step_back.setIcon(create_vector_icon("step_left", "#cbd5e1", 16))
         self.btn_step_back.setObjectName("btnTransport")
-        self.btn_step_back.setToolTip("Шаг на -1 кадр назад (Стрелка влево)")
+        self.btn_step_back.setToolTip(tr_text('Previous frame (Left)'))
         self.btn_step_back.clicked.connect(lambda: self.timeline_slider.nudge_active_marker(-1))
         controls_bar.addWidget(self.btn_step_back)
 
@@ -442,7 +474,7 @@ class MainWindow(QMainWindow):
         self.btn_play = QPushButton()
         self.btn_play.setIcon(create_vector_icon("play", "#ffffff", 20))
         self.btn_play.setObjectName("btnPlayPrimary")
-        self.btn_play.setToolTip("Воспроизведение / Пауза (Пробел)")
+        self.btn_play.setToolTip(tr_text('Play / Pause (Space)'))
         self.btn_play.clicked.connect(self._toggle_playback)
         controls_bar.addWidget(self.btn_play)
 
@@ -450,7 +482,7 @@ class MainWindow(QMainWindow):
         self.btn_stop = QPushButton()
         self.btn_stop.setIcon(create_vector_icon("stop", "#cbd5e1", 16))
         self.btn_stop.setObjectName("btnTransport")
-        self.btn_stop.setToolTip("Остановить и сбросить к точке IN")
+        self.btn_stop.setToolTip(tr_text('Stop and return to IN'))
         self.btn_stop.clicked.connect(self._stop_playback)
         controls_bar.addWidget(self.btn_stop)
 
@@ -458,7 +490,7 @@ class MainWindow(QMainWindow):
         self.btn_step_fwd = QPushButton()
         self.btn_step_fwd.setIcon(create_vector_icon("step_right", "#cbd5e1", 16))
         self.btn_step_fwd.setObjectName("btnTransport")
-        self.btn_step_fwd.setToolTip("Шаг на +1 кадр вперед (Стрелка вправо)")
+        self.btn_step_fwd.setToolTip(tr_text('Next frame (Right)'))
         self.btn_step_fwd.clicked.connect(lambda: self.timeline_slider.nudge_active_marker(1))
         controls_bar.addWidget(self.btn_step_fwd)
 
@@ -466,7 +498,7 @@ class MainWindow(QMainWindow):
         self.btn_jump_out = QPushButton()
         self.btn_jump_out.setIcon(create_vector_icon("jump_out", "#f43f5e", 18))
         self.btn_jump_out.setObjectName("btnTransport")
-        self.btn_jump_out.setToolTip("Перейти к точке [ OUT ]")
+        self.btn_jump_out.setToolTip(tr_text('Go to OUT'))
         self.btn_jump_out.clicked.connect(self._jump_to_out)
         controls_bar.addWidget(self.btn_jump_out)
 
@@ -474,7 +506,7 @@ class MainWindow(QMainWindow):
         self.btn_loop = QPushButton()
         self.btn_loop.setIcon(create_vector_icon("loop", "#60a5fa", 18))
         self.btn_loop.setObjectName("btnTransport")
-        self.btn_loop.setToolTip("Зациклить воспроизведение отрезка IN - OUT")
+        self.btn_loop.setToolTip(tr_text('Loop the selected range'))
         self.btn_loop.clicked.connect(self._toggle_loop)
         controls_bar.addWidget(self.btn_loop)
 
@@ -483,7 +515,7 @@ class MainWindow(QMainWindow):
         # Speed Selector
         self.combo_speed = QComboBox()
         self.combo_speed.setObjectName("comboSpeed")
-        self.combo_speed.setToolTip("Скорость воспроизведения (0.5x - 3.0x)")
+        self.combo_speed.setToolTip(tr_text('Playback speed (0.5x–3.0x)'))
         speeds = [
             ("⚡ 0.5x", 0.5),
             ("⚡ 1.0x", 1.0),
@@ -501,17 +533,16 @@ class MainWindow(QMainWindow):
         controls_bar.addSpacing(6)
 
         # Duration Label
-        self.lbl_clip_duration = QLabel("Длина: 0.00 сек")
+        self.lbl_clip_duration = QLabel(tr_text('Length: 0.00 s'))
         self.lbl_clip_duration.setObjectName("badgeDuration")
         controls_bar.addWidget(self.lbl_clip_duration)
 
         controls_bar.addStretch()
 
-        # ACTION BUTTON: "Скачать фрагмент" (Emerald Green)
-        self.btn_save_fragment = QPushButton(" Скачать фрагмент")
+        self.btn_save_fragment = QPushButton(tr_text(' Download clip'))
         self.btn_save_fragment.setIcon(create_vector_icon("scissors", "#ffffff", 16))
         self.btn_save_fragment.setObjectName("btnSuccess")
-        self.btn_save_fragment.setToolTip("Скачать ТОЛЬКО выделенный фрагмент (без загрузки всего фильма)")
+        self.btn_save_fragment.setToolTip(tr_text('Save the selected range only'))
         self.btn_save_fragment.clicked.connect(self._save_fragment_action)
         controls_bar.addWidget(self.btn_save_fragment)
 
@@ -525,7 +556,6 @@ class MainWindow(QMainWindow):
         right_layout.setContentsMargins(0, 0, 0, 0)
         right_layout.setSpacing(8)
 
-        # BOX A: CUTS LIST MANAGER (USER: "Оставь только боковой. В этом списке давай возможность выбирать каты для скачивания.")
         cuts_frame = QFrame()
         cuts_frame.setObjectName("cutsFrame")
         cuts_layout = QVBoxLayout(cuts_frame)
@@ -533,19 +563,19 @@ class MainWindow(QMainWindow):
         cuts_layout.setSpacing(6)
 
         cuts_header = QHBoxLayout()
-        self.lbl_cuts_title = QLabel("✂ Список катов")
+        self.lbl_cuts_title = QLabel(tr_text('✂ Clips'))
         self.lbl_cuts_title.setObjectName("logTitle")
         cuts_header.addWidget(self.lbl_cuts_title)
 
-        self.lbl_cuts_count = QLabel("0 катов")
+        self.lbl_cuts_count = QLabel(tr_text('0 clips'))
         self.lbl_cuts_count.setObjectName("cutsBadge")
         cuts_header.addWidget(self.lbl_cuts_count)
 
         cuts_header.addStretch()
 
-        self.btn_add_cut = QPushButton("➕ Добавить (I-O)")
+        self.btn_add_cut = QPushButton(tr_text('➕ Add (I–O)'))
         self.btn_add_cut.setObjectName("btnAccentSecondary")
-        self.btn_add_cut.setToolTip("Добавить текущий выделенный отрезок IN-OUT в список (Клавиша A)")
+        self.btn_add_cut.setToolTip(tr_text('Add the selected range to the list (A)'))
         self.btn_add_cut.clicked.connect(self._add_current_cut)
         cuts_header.addWidget(self.btn_add_cut)
 
@@ -563,25 +593,25 @@ class MainWindow(QMainWindow):
         cuts_toolbar = QHBoxLayout()
         cuts_toolbar.setSpacing(6)
 
-        btn_select_all = QPushButton("Все")
+        btn_select_all = QPushButton(tr_text('All'))
         btn_select_all.setObjectName("btnSecondary")
-        btn_select_all.setToolTip("Отметить / снять все галочки")
+        btn_select_all.setToolTip(tr_text('Check or uncheck all clips'))
         btn_select_all.clicked.connect(self._toggle_select_all_cuts)
         cuts_toolbar.addWidget(btn_select_all)
 
-        btn_deselect = QPushButton("Снять выбор")
+        btn_deselect = QPushButton(tr_text('Deselect'))
         btn_deselect.setObjectName("btnSecondary")
-        btn_deselect.setToolTip("Снять выбор с текущего ката для свободной настройки маркеров нового отрезка")
+        btn_deselect.setToolTip(tr_text('Deselect this clip to mark a new range'))
         btn_deselect.clicked.connect(self._deselect_cut)
         cuts_toolbar.addWidget(btn_deselect)
 
-        btn_delete_cut = QPushButton("🗑 Удалить")
+        btn_delete_cut = QPushButton(tr_text('🗑 Delete'))
         btn_delete_cut.setObjectName("btnSecondary")
-        btn_delete_cut.setToolTip("Удалить выбранный в списке кат")
+        btn_delete_cut.setToolTip(tr_text('Delete the selected clip'))
         btn_delete_cut.clicked.connect(self._delete_selected_cut)
         cuts_toolbar.addWidget(btn_delete_cut)
 
-        btn_clear_cuts = QPushButton("Очистить")
+        btn_clear_cuts = QPushButton(tr_text('Clear'))
         btn_clear_cuts.setObjectName("btnGhost")
         btn_clear_cuts.clicked.connect(self._clear_all_cuts)
         cuts_toolbar.addWidget(btn_clear_cuts)
@@ -590,10 +620,10 @@ class MainWindow(QMainWindow):
         cuts_layout.addLayout(cuts_toolbar)
 
         # Batch Download Button
-        self.btn_download_selected_cuts = QPushButton("📥 Скачать выбранные каты")
+        self.btn_download_selected_cuts = QPushButton(tr_text('📥 Export checked clips'))
         self.btn_download_selected_cuts.setIcon(create_vector_icon("download", "#ffffff", 16))
         self.btn_download_selected_cuts.setObjectName("btnSuccess")
-        self.btn_download_selected_cuts.setToolTip("Скачать или нарезать все отмеченные галочками отрезки оптом")
+        self.btn_download_selected_cuts.setToolTip(tr_text('Export all checked clips as separate files'))
         self.btn_download_selected_cuts.clicked.connect(self._download_selected_cuts_action)
         cuts_layout.addWidget(self.btn_download_selected_cuts)
 
@@ -607,12 +637,12 @@ class MainWindow(QMainWindow):
         log_layout.setSpacing(6)
 
         log_header = QHBoxLayout()
-        lbl_log_title = QLabel("📟 Журнал & Скорость JCD")
+        lbl_log_title = QLabel(tr_text('📟 Activity log'))
         lbl_log_title.setObjectName("logTitle")
         log_header.addWidget(lbl_log_title)
         log_header.addStretch()
 
-        btn_clear_log = QPushButton("Очистить")
+        btn_clear_log = QPushButton(tr_text('Clear'))
         btn_clear_log.setObjectName("btnGhost")
         btn_clear_log.clicked.connect(self._clear_log)
         log_header.addWidget(btn_clear_log)
@@ -624,7 +654,7 @@ class MainWindow(QMainWindow):
         log_layout.addWidget(self.txt_log, stretch=1)
 
         speed_layout = QHBoxLayout()
-        self.lbl_speed = QLabel("⚡ Скорость: 0.0 MB/s")
+        self.lbl_speed = QLabel(tr_text('⚡ Speed: 0.0 MB/s'))
         self.lbl_speed.setObjectName("monoTimeLabel")
         speed_layout.addWidget(self.lbl_speed)
 
@@ -649,15 +679,15 @@ class MainWindow(QMainWindow):
         cache_layout.setContentsMargins(8, 4, 8, 4)
         cache_layout.setSpacing(6)
 
-        self.lbl_cache_stats = QLabel("⚡ Кэш: 0.0 МБ (0 файлов)")
+        self.lbl_cache_stats = QLabel(tr_text('⚡ Cache: 0.0 MB (0 files)'))
         self.lbl_cache_stats.setObjectName("cacheStatsLabel")
         cache_layout.addWidget(self.lbl_cache_stats)
 
         cache_layout.addStretch()
 
-        btn_clear_cache = QPushButton("🗑 Очистить")
+        btn_clear_cache = QPushButton(tr_text('🗑 Clear'))
         btn_clear_cache.setObjectName("btnDangerSmall")
-        btn_clear_cache.setToolTip("Очистить папку временного кэша (%TEMP%\\JCD_Temp_Cache)")
+        btn_clear_cache.setToolTip(tr_text('Clear the temporary cache (%TEMP%\\JCD_Temp_Cache)'))
         btn_clear_cache.clicked.connect(self._manual_clear_cache)
         cache_layout.addWidget(btn_clear_cache)
 
@@ -670,26 +700,21 @@ class MainWindow(QMainWindow):
         main_layout.addWidget(splitter, stretch=1)
 
         # =====================================================================
-        # 4. SINGLE BOTTOM FOOTER: Hotkey Hints (USER: "Оставляем только те, что в самом низу")
         # =====================================================================
         footer = QHBoxLayout()
         footer.setContentsMargins(4, 2, 4, 0)
         self.lbl_shortcuts_hint = QLabel(
-            "💡 <b>Горячие клавиши:</b> &nbsp;← / → (шаг 1 кадр) &nbsp;•&nbsp; "
-            "<b>Shift + ← / →</b> (1 сек) &nbsp;•&nbsp; "
-            "<b>Ctrl+Shift + ← / →</b> (10 сек) &nbsp;•&nbsp; "
-            "<b>Пробел</b> (Play/Pause) &nbsp;•&nbsp; "
-            "<b>[I] / [O]</b> (Метки) &nbsp;•&nbsp; "
-            "<b>[A]</b> (Добавить отрезок в каты)"
+            tr_text('💡 <b>Shortcuts:</b> &nbsp;← / → (1 frame) &nbsp;•&nbsp; <b>Shift + ← / →</b> (1 s) &nbsp;•&nbsp; <b>Ctrl+Shift + ← / →</b> (10 s) &nbsp;•&nbsp; <b>Space</b> (Play/Pause) &nbsp;•&nbsp; <b>I / O</b> (Mark range) &nbsp;•&nbsp; <b>A</b> (Add clip)')
         )
         self.lbl_shortcuts_hint.setObjectName("shortcutsHintBar")
+        self.lbl_shortcuts_hint.setWordWrap(True)
         footer.addWidget(self.lbl_shortcuts_hint)
         main_layout.addLayout(footer)
 
-        self._append_log("[JCD Studio] Jumbo Cut Downloader готов к работе.", "info")
-        self._append_log(f"[FFmpeg] Движок: {get_ffmpeg_path()}", "info")
+        self._append_log(tr_text('[JCD Studio] Jumbo Cut Downloader is ready.'), "info")
+        self._append_log(tr_text('[FFmpeg] Path: {0}', get_ffmpeg_path()), "info")
         if self.cookies_source and self.cookies_source != "none":
-            self._append_log(f"[Авторизация] Сессия подключена: {os.path.basename(self.cookies_source)}", "info")
+            self._append_log(tr_text('[Sign-in] Session: {0}', os.path.basename(self.cookies_source)), "info")
 
     def _setup_shortcuts(self):
         # Space: Play / Pause
@@ -733,7 +758,7 @@ class MainWindow(QMainWindow):
         self._apply_playback_rate()
         rate = self.combo_speed.currentData()
         if rate is not None:
-            self._append_log(f"[Плеер] Скорость воспроизведения: {rate}x", "info")
+            self._append_log(tr_text('[Player] Playback speed: {0}x', rate), "info")
 
     def _shorten_path(self, path: str, max_chars: int = 30) -> str:
         if len(path) <= max_chars:
@@ -741,14 +766,14 @@ class MainWindow(QMainWindow):
         return "..." + path[-(max_chars - 3):]
 
     def _choose_folder(self):
-        new_dir = QFileDialog.getExistingDirectory(self, "Выберите папку для сохранения видео", self.download_folder)
+        new_dir = QFileDialog.getExistingDirectory(self, tr_text('Choose a download folder'), self.download_folder)
         if new_dir:
             self.download_folder = new_dir
             self.cfg["download_folder"] = new_dir
             save_config(self.cfg)
             self.lbl_folder_path.setText(self._shorten_path(new_dir))
             self.lbl_folder_path.setToolTip(new_dir)
-            self._append_log(f"[Настройки] Папка загрузки сохранена: {new_dir}", "info")
+            self._append_log(tr_text('[Settings] Download folder: {0}', new_dir), "info")
 
     def _open_folder(self):
         if os.path.exists(self.download_folder):
@@ -773,12 +798,12 @@ class MainWindow(QMainWindow):
     def _on_cookies_changed(self):
         val = self.combo_cookies.currentData()
         if val == "file":
-            file_path, _ = QFileDialog.getOpenFileName(self, "Выберите файл cookies.txt", "", "Text Files (*.txt);;All Files (*)")
+            file_path, _ = QFileDialog.getOpenFileName(self, tr_text('Select cookies.txt'), "", "Text Files (*.txt);;All Files (*)")
             if file_path:
                 self.cookies_source = file_path
                 self.cfg["cookies_source"] = file_path
                 save_config(self.cfg)
-                self._append_log(f"[Куки] Загружен файл: {os.path.basename(file_path)}", "info")
+                self._append_log(tr_text('[Cookies] Loaded file: {0}', os.path.basename(file_path)), "info")
             else:
                 self.combo_cookies.setCurrentIndex(0)
         else:
@@ -786,10 +811,10 @@ class MainWindow(QMainWindow):
             self.cfg["cookies_source"] = val
             save_config(self.cfg)
             if val == "none":
-                self._append_log("[Куки] Режим без куков (для обычных открытых видео).", "info")
+                self._append_log(tr_text('[Cookies] Using a public session without cookies.'), "info")
             else:
                 b_name = self.combo_cookies.currentText()
-                self._append_log(f"[Куки] Выбран браузер для авторизации: {b_name}", "info")
+                self._append_log(tr_text('[Cookies] Browser: {0}', b_name), "info")
 
     def _on_hist_limit_changed(self):
         val = self.combo_hist_limit.currentData()
@@ -801,7 +826,7 @@ class MainWindow(QMainWindow):
                 self.cfg["url_history"] = self.url_history
                 self._repopulate_history_combo()
             save_config(self.cfg)
-            self._append_log(f"[История] Максимальное количество ссылок: {self.max_history}", "info")
+            self._append_log(tr_text('[History] Link limit: {0}', self.max_history), "info")
 
     def _add_to_history(self, url: str, title: str = ""):
         if not url:
@@ -884,7 +909,7 @@ class MainWindow(QMainWindow):
         try:
             sz_str = get_cache_size_str()
             cnt = get_cache_file_count()
-            self.lbl_cache_stats.setText(f"⚡ Кэш: {sz_str} ({cnt} файл{'ов' if cnt != 1 else ''})")
+            self.lbl_cache_stats.setText(tr_text('⚡ Cache: {0} (files: {1})', sz_str, cnt))
         except Exception:
             pass
 
@@ -898,7 +923,7 @@ class MainWindow(QMainWindow):
         self.cached_video_path = ""
         self.is_cached_video = False
         self._update_cache_display()
-        self._append_log("[Кэш] Временный кэш полностью очищен вручную (0 МБ).", "success")
+        self._append_log(tr_text('[Cache] Temporary files cleared.'), "success")
 
     def _on_quality_changed(self):
         val = self.quality_combo.currentData()
@@ -911,9 +936,9 @@ class MainWindow(QMainWindow):
             self.cfg["no_audio"] = checked
             save_config(self.cfg)
             if checked:
-                self._append_log("[Настройки] Режим БЕЗ АУДИО (только видеоряд) активирован.", "info")
+                self._append_log(tr_text('[Settings] Audio disabled.'), "info")
             else:
-                self._append_log("[Настройки] Режим со стандартной звуковой дорожкой.", "info")
+                self._append_log(tr_text('[Settings] Audio enabled.'), "info")
 
     def _update_no_audio_state(self):
         val = self.quality_combo.currentData()
@@ -922,13 +947,13 @@ class MainWindow(QMainWindow):
             self.chk_no_audio.setChecked(False)
             self.chk_no_audio.blockSignals(False)
             self.chk_no_audio.setEnabled(False)
-            self.chk_no_audio.setToolTip("Недоступно: в меню качества выбрано «Только аудио (MP3)»")
+            self.chk_no_audio.setToolTip(tr_text('Unavailable in audio-only mode (MP3)'))
         else:
             self.chk_no_audio.setEnabled(True)
             self.chk_no_audio.blockSignals(True)
             self.chk_no_audio.setChecked(self.cfg.get("no_audio", False))
             self.chk_no_audio.blockSignals(False)
-            self.chk_no_audio.setToolTip("Скачивать только видеопоток без звуковой дорожки")
+            self.chk_no_audio.setToolTip(tr_text('Save the video without its audio track'))
 
     # --- IN-PLACE DUAL UPDATE WORKERS (Zero new windows!) ---
     def _start_update_ytdlp(self):
@@ -943,16 +968,16 @@ class MainWindow(QMainWindow):
 
     def _on_ytdlp_update_progress(self, percent: int, status: str):
         self.btn_update_ytdlp.setText(f" ⟳ {percent}%")
-        self._append_log(f"[Обновление yt-dlp] {status}", "info")
+        self._append_log(tr_text('[yt-dlp update] {0}', status), "info")
 
     def _on_ytdlp_update_finished(self, success: bool, message: str):
         self.btn_update_ytdlp.setEnabled(True)
         if success:
             self.btn_update_ytdlp.setText(" ✓ yt-dlp")
-            self._append_log(f"[Обновление] {message}", "success")
+            self._append_log(tr_text('[Update] {0}', message), "success")
         else:
-            self.btn_update_ytdlp.setText(" ✗ Ошибка")
-            self._append_log(f"[Обновление] {message}", "error")
+            self.btn_update_ytdlp.setText(tr_text(' ✗ Error'))
+            self._append_log(tr_text('[Update] {0}', message), "error")
         QTimer.singleShot(3500, lambda: self.btn_update_ytdlp.setText(" yt-dlp"))
 
     def _start_update_deno(self):
@@ -967,26 +992,26 @@ class MainWindow(QMainWindow):
 
     def _on_deno_update_progress(self, percent: int, status: str):
         self.btn_update_deno.setText(f" ⟳ {percent}%")
-        self._append_log(f"[Обновление Deno] {status}", "info")
+        self._append_log(tr_text('[Deno update] {0}', status), "info")
 
     def _on_deno_update_finished(self, success: bool, message: str):
         self.btn_update_deno.setEnabled(True)
         if success:
             self.btn_update_deno.setText(" ✓ Deno")
-            self._append_log(f"[Обновление] {message}", "success")
+            self._append_log(tr_text('[Update] {0}', message), "success")
         else:
-            self.btn_update_deno.setText(" ✗ Ошибка")
-            self._append_log(f"[Обновление] {message}", "error")
+            self.btn_update_deno.setText(tr_text(' ✗ Error'))
+            self._append_log(tr_text('[Update] {0}', message), "error")
         QTimer.singleShot(3500, lambda: self.btn_update_deno.setText(" Deno"))
 
     # --- TIMELINE ZOOM ACTIONS (Icon-only) ---
     def _on_zoom_io_clicked(self):
         self.timeline_slider.zoom_to_io()
-        self._append_log("[Масштаб] Таймлиния приближена к отрезку [ I - O ].", "info")
+        self._append_log(tr_text('[Zoom] Showing the IN–OUT range.'), "info")
 
     def _on_zoom_full_clicked(self):
         self.timeline_slider.reset_zoom()
-        self._append_log("[Масштаб] Таймлиния отдалена на 100% (полный ролик).", "info")
+        self._append_log(tr_text('[Zoom] Showing the full video.'), "info")
 
     # --- CUTS LIST MANAGER LOGIC ---
     def _save_active_cut_state(self):
@@ -998,7 +1023,7 @@ class MainWindow(QMainWindow):
             self.active_cut_item.setData(Qt.ItemDataRole.UserRole, (in_sec, out_sec))
             cur_row = self.list_cuts.row(self.active_cut_item)
             if cur_row >= 0:
-                self.active_cut_item.setText(f"#{cur_row + 1}  {sec_to_timecode(in_sec)} ➜ {sec_to_timecode(out_sec)}  ({dur:.2f}с)")
+                self.active_cut_item.setText(tr_text('#{0}  {1} ➜ {2}  ({3:.2f} s)', cur_row + 1, sec_to_timecode(in_sec), sec_to_timecode(out_sec), dur))
 
     def _update_current_selected_cut(self):
         """Called dynamically on marker drag/step to keep the active cut in sync and remembered."""
@@ -1010,14 +1035,14 @@ class MainWindow(QMainWindow):
         self.active_cut_item.setData(Qt.ItemDataRole.UserRole, (in_sec, out_sec))
         cur_row = self.list_cuts.row(self.active_cut_item)
         if cur_row >= 0:
-            self.active_cut_item.setText(f"#{cur_row + 1}  {sec_to_timecode(in_sec)} ➜ {sec_to_timecode(out_sec)}  ({dur:.2f}с)")
+            self.active_cut_item.setText(tr_text('#{0}  {1} ➜ {2}  ({3:.2f} s)', cur_row + 1, sec_to_timecode(in_sec), sec_to_timecode(out_sec), dur))
         self._sync_cuts_to_slider()
 
     def _add_current_cut(self):
         in_sec = self.timeline_slider.in_sec
         out_sec = self.timeline_slider.out_sec
         if out_sec <= in_sec + 0.05:
-            QMessageBox.warning(self, "Неверный отрезок", "Метка OUT должна быть строго больше метки IN.")
+            QMessageBox.warning(self, tr_text('Invalid clip'), tr_text('OUT must be after IN.'))
             return
 
         # Save previous cut if any before adding a new one
@@ -1028,7 +1053,7 @@ class MainWindow(QMainWindow):
         t_in = sec_to_timecode(in_sec)
         t_out = sec_to_timecode(out_sec)
 
-        item = QListWidgetItem(f"#{cut_num}  {t_in} ➜ {t_out}  ({dur:.2f}с)")
+        item = QListWidgetItem(tr_text('#{0}  {1} ➜ {2}  ({3:.2f} s)', cut_num, t_in, t_out, dur))
         item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
         item.setCheckState(Qt.CheckState.Checked)
         item.setData(Qt.ItemDataRole.UserRole, (in_sec, out_sec))
@@ -1041,18 +1066,18 @@ class MainWindow(QMainWindow):
             self.list_cuts.setCurrentItem(None)
             self.active_cut_item = None
             if hasattr(self, 'lbl_cuts_title'):
-                self.lbl_cuts_title.setText("✂ Список катов")
+                self.lbl_cuts_title.setText(tr_text('✂ Clips'))
         finally:
             self._is_switching_cuts = False
 
         self._sync_cuts_to_slider()
-        self._append_log(f"[Кат #{cut_num}] Добавлен отрезок: {t_in} ➜ {t_out} ({dur:.2f} сек)", "success")
+        self._append_log(tr_text('[Clip #{0}] Added {1} ➜ {2} ({3:.2f} s)', cut_num, t_in, t_out, dur), "success")
 
     def _on_cut_item_clicked(self, item: QListWidgetItem):
         if not item:
             self.active_cut_item = None
             if hasattr(self, 'lbl_cuts_title'):
-                self.lbl_cuts_title.setText("✂ Список катов")
+                self.lbl_cuts_title.setText(tr_text('✂ Clips'))
             return
 
         # Save changes to the previously active cut before switching to this one
@@ -1067,7 +1092,7 @@ class MainWindow(QMainWindow):
                 self.active_cut_item = item
                 row = self.list_cuts.row(item)
                 if hasattr(self, 'lbl_cuts_title'):
-                    self.lbl_cuts_title.setText(f"✂ Список катов (Кат #{row + 1})")
+                    self.lbl_cuts_title.setText(tr_text('✂ Clips (#{0})', row + 1))
                 self.timeline_slider.set_in_out_points(s_in, s_out)
                 self.media_player.setPosition(int(round(s_in * 1000)))
             finally:
@@ -1078,10 +1103,10 @@ class MainWindow(QMainWindow):
             self._save_active_cut_state()
         self.active_cut_item = None
         if hasattr(self, 'lbl_cuts_title'):
-            self.lbl_cuts_title.setText("✂ Список катов")
+            self.lbl_cuts_title.setText(tr_text('✂ Clips'))
         self.list_cuts.clearSelection()
         self.list_cuts.setCurrentItem(None)
-        self._append_log("[Каты] Выбор ката снят. Маркеры I-O свободны для нового отрезка.", "info")
+        self._append_log(tr_text('[Clips] Selection cleared. Mark a new range with I and O.'), "info")
 
     def _delete_selected_cut(self):
         cur_row = self.list_cuts.currentRow()
@@ -1091,20 +1116,20 @@ class MainWindow(QMainWindow):
             if self.active_cut_item:
                 row = self.list_cuts.row(self.active_cut_item)
                 if hasattr(self, 'lbl_cuts_title'):
-                    self.lbl_cuts_title.setText(f"✂ Список катов (Кат #{row + 1})")
+                    self.lbl_cuts_title.setText(tr_text('✂ Clips (#{0})', row + 1))
             else:
                 if hasattr(self, 'lbl_cuts_title'):
-                    self.lbl_cuts_title.setText("✂ Список катов")
+                    self.lbl_cuts_title.setText(tr_text('✂ Clips'))
             self._renumber_cuts()
             self._sync_cuts_to_slider()
 
     def _clear_all_cuts(self):
         self.active_cut_item = None
         if hasattr(self, 'lbl_cuts_title'):
-            self.lbl_cuts_title.setText("✂ Список катов")
+            self.lbl_cuts_title.setText(tr_text('✂ Clips'))
         self.list_cuts.clear()
         self._sync_cuts_to_slider()
-        self._append_log("[Каты] Список катов очищен.", "info")
+        self._append_log(tr_text('[Clips] List cleared.'), "info")
 
     def eventFilter(self, source, event):
         if hasattr(self, 'list_cuts') and source == self.list_cuts.viewport():
@@ -1127,8 +1152,8 @@ class MainWindow(QMainWindow):
             if data:
                 s_in, s_out = data
                 dur = s_out - s_in
-                item.setText(f"#{i+1}  {sec_to_timecode(s_in)} ➜ {sec_to_timecode(s_out)}  ({dur:.2f}с)")
-        self.lbl_cuts_count.setText(f"{self.list_cuts.count()} кат{'ов' if self.list_cuts.count() != 1 else ''}")
+                item.setText(tr_text('#{0}  {1} ➜ {2}  ({3:.2f} s)', i + 1, sec_to_timecode(s_in), sec_to_timecode(s_out), dur))
+        self.lbl_cuts_count.setText(tr_text('Clips: {0}', self.list_cuts.count()))
 
     def _sync_cuts_to_slider(self):
         cuts = []
@@ -1138,7 +1163,7 @@ class MainWindow(QMainWindow):
                 cuts.append(data)
         self.timeline_slider.set_cuts(cuts)
         cnt = self.list_cuts.count()
-        self.lbl_cuts_count.setText(f"{cnt} кат{'а' if 1 < cnt < 5 else 'ов' if cnt != 1 else ''}")
+        self.lbl_cuts_count.setText(tr_text('Clips: {0}', cnt))
 
     def _download_selected_cuts_action(self):
         checked_cuts = []
@@ -1150,14 +1175,14 @@ class MainWindow(QMainWindow):
                     checked_cuts.append((i + 1, data[0], data[1]))
 
         if not checked_cuts:
-            QMessageBox.information(self, "Нет выбранных катов", "Пожалуйста, отметьте галочками нужные каты в списке.")
+            QMessageBox.information(self, tr_text('No clips checked'), tr_text('Check the clips to export.'))
             return
 
         source_file = self.cached_video_path if self.is_cached_video else self.current_video_path
         if source_file and os.path.exists(source_file):
             # Batch cut using FFmpeg from local/cache
             self.btn_download_selected_cuts.setEnabled(False)
-            self.btn_download_selected_cuts.setText(" Экспорт...")
+            self.btn_download_selected_cuts.setText(tr_text(' Exporting…'))
             no_audio = self.chk_no_audio.isChecked() and (self.quality_combo.currentData() != "mp3")
 
             self.batch_trim_worker = BatchTrimWorker(source_file, checked_cuts, self.download_folder, no_audio=no_audio)
@@ -1169,8 +1194,8 @@ class MainWindow(QMainWindow):
         else:
             QMessageBox.information(
                 self, 
-                "Требуется видео", 
-                "Для пакетного сохранения катов откройте видео через «Онлайн (кэш)» или выберите локальный файл."
+                tr_text('Video required'),
+                tr_text('Cache the video or download it first to export multiple clips.')
             )
 
     def _on_batch_trim_progress(self, current: int, total: int):
@@ -1180,25 +1205,25 @@ class MainWindow(QMainWindow):
 
     def _on_batch_trim_finished(self, saved_files: list):
         self.btn_download_selected_cuts.setEnabled(True)
-        self.btn_download_selected_cuts.setText("📥 Скачать выбранные каты")
+        self.btn_download_selected_cuts.setText(tr_text('📥 Export checked clips'))
         self.progress_bar.setValue(100)
-        self.lbl_percent.setText("100% Готово")
+        self.lbl_percent.setText(tr_text('100% Done'))
         QMessageBox.information(
             self,
-            "Каты сохранены!",
-            f"Успешно сохранено {len(saved_files)} катов в папку:\n\n{self.download_folder}"
+            tr_text('Clips saved'),
+            tr_text('Saved {0} clips to:\n\n{1}', len(saved_files), self.download_folder)
         )
 
     def _on_batch_trim_error(self, err: str):
         self.btn_download_selected_cuts.setEnabled(True)
-        self.btn_download_selected_cuts.setText("📥 Скачать выбранные каты")
-        QMessageBox.critical(self, "Ошибка пакетной нарезки", err)
+        self.btn_download_selected_cuts.setText(tr_text('📥 Export checked clips'))
+        QMessageBox.critical(self, tr_text('Batch export failed'), err)
 
     # --- WORKFLOW 1: DIRECT ONLINE STREAM ---
     def _start_direct_stream(self):
         url = self._get_active_url()
         if not url:
-            QMessageBox.information(self, "Введите ссылку", "Пожалуйста, вставьте ссылку на видео или выберите из истории.")
+            QMessageBox.information(self, tr_text('Link required'), tr_text('Paste a video link or select one from history.'))
             return
 
         self._clear_all_cuts()
@@ -1207,10 +1232,10 @@ class MainWindow(QMainWindow):
             return
 
         self.btn_online_direct.setEnabled(False)
-        self.btn_online_direct.setText(" Поток...")
-        self.lbl_percent.setText("Подключение...")
+        self.btn_online_direct.setText(tr_text(' Streaming…'))
+        self.lbl_percent.setText(tr_text('Connecting…'))
 
-        self._append_log(f"[Онлайн] Прямое воспроизведение видео (диск свободен, 0 байт занято)...", "info")
+        self._append_log(tr_text('[Stream] Opening video…'), "info")
 
         self.stream_worker = StreamInfoWorker(url, self.cookies_source)
         self.stream_worker.log_signal.connect(self._append_log)
@@ -1220,8 +1245,8 @@ class MainWindow(QMainWindow):
 
     def _on_direct_stream_ready(self, stream_url: str, meta: dict):
         self.btn_online_direct.setEnabled(True)
-        self.btn_online_direct.setText(" Онлайн")
-        self.lbl_percent.setText("Поток активен")
+        self.btn_online_direct.setText(tr_text(' Stream'))
+        self.lbl_percent.setText(tr_text('Streaming'))
 
         self.is_online_stream = True
         self.is_cached_video = False
@@ -1229,10 +1254,10 @@ class MainWindow(QMainWindow):
         self.current_video_path = ""
         self.video_fps = meta.get("fps", 30.0)
 
-        title = meta.get("title", "Онлайн-поток")
+        title = meta.get("title", tr_text('Online stream'))
         self._add_to_history(self.current_online_url, title)
 
-        self.lbl_video_info.setText(f"🌐 Прямой онлайн • 0 МБ на диске • FPS: {self.video_fps:.2f}")
+        self.lbl_video_info.setText(tr_text('🌐 Streaming • FPS: {0:.2f}', self.video_fps))
 
         self.media_player.setSource(QUrl(stream_url))
         self._apply_playback_rate()
@@ -1242,32 +1267,32 @@ class MainWindow(QMainWindow):
         if dur > 0:
             self.timeline_slider.set_duration(dur, self.video_fps)
 
-        self._append_log(f"[Плеер] Прямой поток готов к просмотру: {title[:40]}", "success")
+        self._append_log(tr_text('[Player] Ready to stream: {0}', title[:40]), "success")
         self._update_cache_display()
 
     def _on_direct_stream_error(self, err: str):
         self.btn_online_direct.setEnabled(True)
-        self.btn_online_direct.setText(" Онлайн")
-        self.lbl_percent.setText("Ошибка")
-        QMessageBox.critical(self, "Ошибка прямого потока", f"Не удалось открыть онлайн-поток:\n\n{err}")
+        self.btn_online_direct.setText(tr_text(' Stream'))
+        self.lbl_percent.setText(tr_text('Error'))
+        QMessageBox.critical(self, tr_text('Streaming error'), tr_text('Could not open the stream:\n\n{0}', err))
 
     # --- WORKFLOW 2: FAST TEMP CACHE ---
     def _start_cached_stream(self):
         url = self._get_active_url()
         if not url:
-            QMessageBox.information(self, "Введите ссылку", "Пожалуйста, вставьте ссылку на видео или выберите из истории.")
+            QMessageBox.information(self, tr_text('Link required'), tr_text('Paste a video link or select one from history.'))
             return
 
         self._clear_all_cuts()
         self.current_loading_url = url
 
         self.btn_stream.setEnabled(False)
-        self.btn_stream.setText(" Кэш...")
+        self.btn_stream.setText(tr_text(' Caching…'))
         self.progress_bar.setValue(0)
         self.lbl_percent.setText("0%")
 
         cache_dir = get_cache_dir()
-        self._append_log(f"[Кэш] Предзагрузка во временную папку {cache_dir}...", "info")
+        self._append_log(tr_text('[Cache] Downloading to {0}…', cache_dir), "info")
 
         quality = self.quality_combo.currentData()
         self.download_worker = DownloadWorker(url, quality, cache_dir, self.cookies_source)
@@ -1279,16 +1304,16 @@ class MainWindow(QMainWindow):
 
     def _on_cache_finished(self, file_path: str):
         self.btn_stream.setEnabled(True)
-        self.btn_stream.setText(" Онлайн (кэш)")
-        self.lbl_percent.setText("Готово")
+        self.btn_stream.setText(tr_text(' Cache'))
+        self.lbl_percent.setText(tr_text('Done'))
         self.progress_bar.setValue(100)
         self._load_cached_file(file_path)
 
     def _on_cache_error(self, err_msg: str):
         self.btn_stream.setEnabled(True)
-        self.btn_stream.setText(" Онлайн (кэш)")
-        self.lbl_percent.setText("Ошибка кэша")
-        QMessageBox.critical(self, "Ошибка кэширования", f"Не удалось закэшировать видео для плеера:\n\n{err_msg}")
+        self.btn_stream.setText(tr_text(' Cache'))
+        self.lbl_percent.setText(tr_text('Cache error'))
+        QMessageBox.critical(self, tr_text('Caching failed'), tr_text('Could not cache the video:\n\n{0}', err_msg))
 
     def _load_cached_file(self, file_path: str):
         if not os.path.exists(file_path):
@@ -1305,20 +1330,20 @@ class MainWindow(QMainWindow):
         self._add_to_history(url, title_guess)
 
         size_str = get_cache_size_str()
-        self.lbl_video_info.setText(f"⚡ Временный кэш ({size_str}) • FPS: {self.video_fps:.2f} • 0 мс")
+        self.lbl_video_info.setText(tr_text('⚡ Cached ({0}) • FPS: {1:.2f}', size_str, self.video_fps))
 
         self.media_player.setSource(QUrl.fromLocalFile(file_path))
         self._apply_playback_rate()
         self.media_player.pause()
-        self._append_log(f"[Кэш] Видео закэшировано: {filename[:45]} ({size_str}, Отклик: 0 мс)", "success")
-        self._append_log("[Инфо] Временный кэш автоматически удалится при выходе или открытии другого видео.", "info")
+        self._append_log(tr_text('[Cache] Video ready: {0} ({1})', filename[:45], size_str), "success")
+        self._append_log(tr_text('[Info] Temporary files are removed when you exit.'), "info")
         self._update_cache_display()
 
     # --- WORKFLOW 3: FULL DOWNLOAD ---
     def _start_full_download(self):
         url = self._get_active_url()
         if not url and not self.cached_video_path:
-            QMessageBox.information(self, "Введите ссылку", "Пожалуйста, вставьте ссылку на видео или выберите из истории.")
+            QMessageBox.information(self, tr_text('Link required'), tr_text('Paste a video link or select one from history.'))
             return
 
         no_audio = self.chk_no_audio.isChecked() and (self.quality_combo.currentData() != "mp3")
@@ -1343,31 +1368,31 @@ class MainWindow(QMainWindow):
                     ffmpeg_bin = get_ffmpeg_path()
                     cmd = [ffmpeg_bin, "-y", "-i", self.cached_video_path, "-c:v", "copy", "-an", dest_path]
                     subprocess.run(cmd, check=True, creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
-                    self._append_log(f"[Сохранение] Ролик БЕЗ АУДИО сохранен из кэша в папку: {dest_path}", "success")
+                    self._append_log(tr_text('[Save] Saved cached video without audio: {0}', dest_path), "success")
                 else:
                     shutil.copy2(self.cached_video_path, dest_path)
-                    self._append_log(f"[Сохранение] Ролик мгновенно скопирован из кэша в папку: {dest_path}", "success")
+                    self._append_log(tr_text('[Save] Copied cached video to {0}', dest_path), "success")
 
-                self.lbl_percent.setText("100% Готово")
+                self.lbl_percent.setText(tr_text('100% Done'))
                 self.progress_bar.setValue(100)
                 self._load_local_file(dest_path)
                 QMessageBox.information(
                     self, 
-                    "Скачивание завершено", 
-                    f"Видео {'(без аудио) ' if no_audio else ''}мгновенно сохранено из кэша на диск:\n\n{dest_path}\n\nТеперь плеер работает с постоянного файла!"
+                    tr_text('Download complete'),
+                    tr_text('Saved video {0}to:\n\n{1}\n\nThe player is now using the saved file.', tr_text('(no audio) ') if no_audio else '', dest_path)
                 )
                 return
             except Exception as e:
-                self._append_log(f"[Копирование Ошибка] {e}, скачиваем стандартным способом...", "warning")
+                self._append_log(tr_text('[Copy] {0}. Switching to a regular download…', e), "warning")
 
         if self.download_worker and self.download_worker.isRunning():
-            QMessageBox.warning(self, "Загрузка идет", "Уже выполняется скачивание файла.")
+            QMessageBox.warning(self, tr_text('Download in progress'), tr_text('A file is already downloading.'))
             return
 
         quality = self.quality_combo.currentData()
         self.current_loading_url = url
         self.btn_download_full.setEnabled(False)
-        self.btn_download_full.setText(" Скачивание...")
+        self.btn_download_full.setText(tr_text(' Downloading…'))
         self.progress_bar.setValue(0)
         self.lbl_percent.setText("0%")
 
@@ -1387,12 +1412,12 @@ class MainWindow(QMainWindow):
     def _on_download_progress(self, percent: float, speed_text: str, eta_text: str):
         self.progress_bar.setValue(int(percent))
         self.lbl_percent.setText(f"{percent:.1f}% ({eta_text})")
-        self.lbl_speed.setText(f"⚡ Скорость: {speed_text}")
+        self.lbl_speed.setText(tr_text('⚡ Speed: {0}', speed_text))
 
     def _on_full_download_finished(self, file_path: str):
         self.btn_download_full.setEnabled(True)
-        self.btn_download_full.setText(" Скачать весь ролик")
-        self.lbl_percent.setText("100% Готово")
+        self.btn_download_full.setText(tr_text(' Download video'))
+        self.lbl_percent.setText(tr_text('100% Done'))
         self.progress_bar.setValue(100)
         self._load_local_file(file_path)
         url = self.current_loading_url or self._get_active_url()
@@ -1400,11 +1425,11 @@ class MainWindow(QMainWindow):
 
     def _on_download_error(self, err_msg: str):
         self.btn_download_full.setEnabled(True)
-        self.btn_download_full.setText(" Скачать весь ролик")
+        self.btn_download_full.setText(tr_text(' Download video'))
         self.btn_save_fragment.setEnabled(True)
-        self.btn_save_fragment.setText(" Скачать фрагмент")
-        self.lbl_percent.setText("Ошибка")
-        QMessageBox.critical(self, "Ошибка скачивания", f"Не удалось скачать видео:\n\n{err_msg}")
+        self.btn_save_fragment.setText(tr_text(' Download clip'))
+        self.lbl_percent.setText(tr_text('Error'))
+        QMessageBox.critical(self, tr_text('Download error'), tr_text('Could not download the video:\n\n{0}', err_msg))
 
     def _load_local_file(self, file_path: str):
         if not os.path.exists(file_path):
@@ -1421,7 +1446,7 @@ class MainWindow(QMainWindow):
         self.media_player.setSource(QUrl.fromLocalFile(file_path))
         self._apply_playback_rate()
         self.media_player.pause()
-        self._append_log(f"[Плеер] Локальный файл открыт: {filename} (FPS: {self.video_fps:.2f})", "success")
+        self._append_log(tr_text('[Player] Opened {0} (FPS: {1:.2f})', filename, self.video_fps), "success")
         self._update_cache_display()
 
     # --- WORKFLOW 4: SELECTIVE SINGLE FRAGMENT DOWNLOAD ---
@@ -1430,7 +1455,7 @@ class MainWindow(QMainWindow):
         out_sec = self.timeline_slider.out_sec
 
         if out_sec <= in_sec:
-            QMessageBox.warning(self, "Неверный диапазон", "Метка OUT должна быть больше метки IN.")
+            QMessageBox.warning(self, tr_text('Invalid range'), tr_text('OUT must be later than IN.'))
             return
 
         no_audio = self.chk_no_audio.isChecked() and (self.quality_combo.currentData() != "mp3")
@@ -1450,9 +1475,9 @@ class MainWindow(QMainWindow):
                 save_path = os.path.join(self.download_folder, f"{stem}_{cnt}{ext2}")
 
             self.btn_save_fragment.setEnabled(False)
-            self.btn_save_fragment.setText(" Нарезка...")
-            audio_note = " (БЕЗ АУДИО)" if no_audio else ""
-            self._append_log(f"[FFmpeg] Точная нарезка фрагмента{audio_note} {in_sec:.2f}s - {out_sec:.2f}s...", "info")
+            self.btn_save_fragment.setText(tr_text(' Cutting…'))
+            audio_note = tr_text(' (NO AUDIO)') if no_audio else ""
+            self._append_log(tr_text('[FFmpeg] Cutting clip{0} from {1:.2f} s to {2:.2f} s…', audio_note, in_sec, out_sec), "info")
 
             self.trim_worker = TrimWorker(source_file, save_path, in_sec, out_sec, no_audio=no_audio)
             self.trim_worker.log_signal.connect(self._append_log)
@@ -1465,9 +1490,9 @@ class MainWindow(QMainWindow):
         if url:
             quality = self.quality_combo.currentData()
             self.btn_save_fragment.setEnabled(False)
-            self.btn_save_fragment.setText(" Загрузка куска...")
+            self.btn_save_fragment.setText(tr_text(' Downloading clip…'))
             self.progress_bar.setValue(0)
-            self.lbl_percent.setText("Выборка...")
+            self.lbl_percent.setText(tr_text('Fetching…'))
 
             self.download_worker = DownloadWorker(
                 url=url,
@@ -1484,35 +1509,35 @@ class MainWindow(QMainWindow):
             self.download_worker.error_signal.connect(self._on_download_error)
             self.download_worker.start()
         else:
-            QMessageBox.information(self, "Нет видео", "Сначала откройте видео в плеере или вставьте ссылку.")
+            QMessageBox.information(self, tr_text('No video'), tr_text('Open a video or paste a link first.'))
 
     def _on_fragment_download_finished(self, file_path: str):
         self.btn_save_fragment.setEnabled(True)
-        self.btn_save_fragment.setText(" Скачать фрагмент")
-        self.lbl_percent.setText("Фрагмент скачан!")
+        self.btn_save_fragment.setText(tr_text(' Download clip'))
+        self.lbl_percent.setText(tr_text('Clip downloaded'))
         self.progress_bar.setValue(100)
         QMessageBox.information(
             self,
-            "Фрагмент скачан!",
-            f"Фрагмент успешно сохранен:\n\n{file_path}\n\n(Весь фильм не скачивался!)"
+            tr_text('Clip downloaded'),
+            tr_text('Saved the selected range to:\n\n{0}', file_path)
         )
 
     def _on_local_trim_finished(self, out_file: str):
         self.btn_save_fragment.setEnabled(True)
-        self.btn_save_fragment.setText(" Скачать фрагмент")
-        self.lbl_percent.setText("100% Готово")
+        self.btn_save_fragment.setText(tr_text(' Download clip'))
+        self.lbl_percent.setText(tr_text('100% Done'))
         self.progress_bar.setValue(100)
         QMessageBox.information(
             self, 
-            "Фрагмент нарезан!", 
-            f"Фрагмент успешно вырезан за доли секунды:\n\n{out_file}"
+            tr_text('Clip exported'),
+            tr_text('Clip saved to:\n\n{0}', out_file)
         )
 
     def _on_local_trim_error(self, err_msg: str):
         self.btn_save_fragment.setEnabled(True)
-        self.btn_save_fragment.setText(" Скачать фрагмент")
-        self.lbl_percent.setText("Ошибка")
-        QMessageBox.critical(self, "Ошибка нарезки", f"Не удалось нарезать фрагмент:\n\n{err_msg}")
+        self.btn_save_fragment.setText(tr_text(' Download clip'))
+        self.lbl_percent.setText(tr_text('Error'))
+        QMessageBox.critical(self, tr_text('Export error'), tr_text('Could not export the clip:\n\n{0}', err_msg))
 
     # --- TRANSPORT & PLAYBACK LOGIC ---
     def _jump_to_in(self):
@@ -1547,11 +1572,11 @@ class MainWindow(QMainWindow):
         if self.is_looping:
             self.btn_loop.setIcon(create_vector_icon("loop", "#38bdf8", 18))
             self.btn_loop.setStyleSheet("background-color: rgba(56, 189, 248, 0.25); border: 1px solid #38bdf8;")
-            self._append_log("[Петля] Режим зацикливания отрезка IN - OUT ВКЛЮЧЕН.", "info")
+            self._append_log(tr_text('[Loop] Repeating the IN–OUT range.'), "info")
         else:
             self.btn_loop.setIcon(create_vector_icon("loop", "#60a5fa", 18))
             self.btn_loop.setStyleSheet("")
-            self._append_log("[Петля] Режим зацикливания выключен.", "info")
+            self._append_log(tr_text('[Loop] Disabled.'), "info")
 
     def _on_player_position_changed(self, position_ms: int):
         pos_sec = position_ms / 1000.0
@@ -1579,10 +1604,10 @@ class MainWindow(QMainWindow):
     def _toggle_display_mode(self):
         if self.display_mode == "sec":
             self.display_mode = "frame"
-            self.btn_toggle_mode.setText("⏱ #Фреймы")
+            self.btn_toggle_mode.setText(tr_text('⏱ Frames'))
         else:
             self.display_mode = "sec"
-            self.btn_toggle_mode.setText("⏱ 00:00.000 (сек)")
+            self.btn_toggle_mode.setText(tr_text('⏱ 00:00.000 (sec)'))
         self._update_time_display()
 
     def _format_time(self, sec: float) -> str:
@@ -1604,9 +1629,9 @@ class MainWindow(QMainWindow):
 
         if self.display_mode == "frame":
             frames = round(dur * self.video_fps)
-            self.lbl_clip_duration.setText(f"Длина: {frames} кадров")
+            self.lbl_clip_duration.setText(tr_text('Length: {0} frames', frames))
         else:
-            self.lbl_clip_duration.setText(f"Длина: {dur:.2f} сек")
+            self.lbl_clip_duration.setText(tr_text('Length: {0:.2f} s', dur))
 
     def _on_in_changed(self, sec: float, frame: int):
         self._update_time_display()
@@ -2028,8 +2053,9 @@ def main():
     }.items():
         palette.setColor(key, QColor(color))
     app.setPalette(palette)
-    window = MainWindow()
-    window.show()
+    localization.set_language(app, localization.preferred_language())
+    app.main_window = MainWindow()
+    app.main_window.show()
     sys.exit(app.exec())
 
 

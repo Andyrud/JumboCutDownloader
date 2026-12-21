@@ -1,3 +1,4 @@
+from localization import tr_text
 import os
 import sys
 import json
@@ -12,7 +13,7 @@ class UpdateYtDlpWorker(QThread):
 
     def run(self):
         try:
-            self.progress_signal.emit(10, "Проверка обновлений yt-dlp...")
+            self.progress_signal.emit(10, tr_text('Checking for yt-dlp updates…'))
             is_frozen = getattr(sys, 'frozen', False)
 
             if is_frozen:
@@ -24,7 +25,7 @@ class UpdateYtDlpWorker(QThread):
                 if not os.path.isdir(target_parent):
                     target_parent = app_dir
 
-                self.progress_signal.emit(20, "Запрос версии на PyPI...")
+                self.progress_signal.emit(20, tr_text('Checking the version on PyPI…'))
                 req = urllib.request.Request(
                     "https://pypi.org/pypi/yt-dlp/json",
                     headers={"User-Agent": "Mozilla/5.0"}
@@ -43,18 +44,18 @@ class UpdateYtDlpWorker(QThread):
                 if not whl_url:
                     whl_url = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.tar.gz"
 
-                self.progress_signal.emit(35, f"Загрузка yt-dlp {version}...")
+                self.progress_signal.emit(35, tr_text('Downloading yt-dlp {0}…', version))
                 temp_whl = os.path.join(app_dir, "ytdlp_update.zip")
 
                 def hook(count, block_size, total_size):
                     if total_size > 0:
                         pct = int(35 + (count * block_size / total_size) * 45)
                         pct = min(80, pct)
-                        self.progress_signal.emit(pct, f"Загрузка yt-dlp {version}: {pct}%")
+                        self.progress_signal.emit(pct, tr_text('Downloading yt-dlp {0}: {1}%', version, pct))
 
                 urllib.request.urlretrieve(whl_url, temp_whl, reporthook=hook)
 
-                self.progress_signal.emit(85, "Установка модулей yt-dlp...")
+                self.progress_signal.emit(85, tr_text('Installing yt-dlp modules…'))
                 with zipfile.ZipFile(temp_whl, 'r') as zf:
                     for member in zf.namelist():
                         if member.startswith("yt_dlp/") or member.startswith("yt_dlp\\"):
@@ -65,12 +66,12 @@ class UpdateYtDlpWorker(QThread):
                 except Exception:
                     pass
 
-                self.progress_signal.emit(100, f"yt-dlp {version} готов!")
-                self.finished_signal.emit(True, f"yt-dlp успешно обновлен до версии {version}!")
+                self.progress_signal.emit(100, tr_text('yt-dlp {0} is ready.', version))
+                self.finished_signal.emit(True, tr_text('Updated yt-dlp to {0}.', version))
             else:
                 # Development mode: pip upgrade with python interpreter
                 py_exe = sys.executable
-                self.progress_signal.emit(35, "Загрузка yt-dlp через pip...")
+                self.progress_signal.emit(35, tr_text('Downloading yt-dlp via pip…'))
                 cmd = [py_exe, "-m", "pip", "install", "--upgrade", "yt-dlp"]
                 proc = subprocess.Popen(
                     cmd,
@@ -79,16 +80,16 @@ class UpdateYtDlpWorker(QThread):
                     text=True,
                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
                 )
-                self.progress_signal.emit(70, "Установка пакета...")
+                self.progress_signal.emit(70, tr_text('Installing package…'))
                 stdout, stderr = proc.communicate()
                 
                 if proc.returncode == 0:
-                    self.progress_signal.emit(100, "yt-dlp обновлен!")
-                    self.finished_signal.emit(True, "yt-dlp успешно обновлен до последней версии!")
+                    self.progress_signal.emit(100, tr_text('yt-dlp updated.'))
+                    self.finished_signal.emit(True, tr_text('Updated yt-dlp to the latest version.'))
                 else:
-                    self.finished_signal.emit(False, f"Ошибка обновления yt-dlp: {stderr[-200:] if stderr else 'Сбой'}")
+                    self.finished_signal.emit(False, tr_text('yt-dlp update failed: {0}', stderr[-200:] if stderr else tr_text('Failed')))
         except Exception as e:
-            self.finished_signal.emit(False, f"Ошибка при обновлении yt-dlp: {e}")
+            self.finished_signal.emit(False, tr_text('Could not update yt-dlp: {0}', e))
 
 
 class UpdateDenoWorker(QThread):
@@ -97,7 +98,7 @@ class UpdateDenoWorker(QThread):
 
     def run(self):
         try:
-            self.progress_signal.emit(10, "Подключение к GitHub...")
+            self.progress_signal.emit(10, tr_text('Connecting to GitHub…'))
             url = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip"
             if getattr(sys, 'frozen', False):
                 # When frozen in PyInstaller onedir, binaries like deno.exe live strictly inside _internal
@@ -122,10 +123,10 @@ class UpdateDenoWorker(QThread):
                 if total_size > 0:
                     pct = int(10 + (count * block_size / total_size) * 75)
                     pct = min(85, pct)
-                    self.progress_signal.emit(pct, f"Загрузка Deno: {pct}%")
+                    self.progress_signal.emit(pct, tr_text('Downloading Deno: {0}%', pct))
 
             urllib.request.urlretrieve(url, temp_zip, reporthook=hook)
-            self.progress_signal.emit(90, "Распаковка Deno в _internal...")
+            self.progress_signal.emit(90, tr_text('Extracting Deno to _internal…'))
 
             with zipfile.ZipFile(temp_zip, 'r') as zf:
                 zf.extract("deno.exe", target_dir)
@@ -135,7 +136,7 @@ class UpdateDenoWorker(QThread):
             except Exception:
                 pass
 
-            self.progress_signal.emit(100, "Deno обновлен!")
-            self.finished_signal.emit(True, "Deno успешно обновлен в папке _internal до актуального релиза!")
+            self.progress_signal.emit(100, tr_text('Deno updated.'))
+            self.finished_signal.emit(True, tr_text('Installed the latest Deno release in _internal.'))
         except Exception as e:
-            self.finished_signal.emit(False, f"Ошибка обновления Deno: {e}")
+            self.finished_signal.emit(False, tr_text('Deno update failed: {0}', e))

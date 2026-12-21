@@ -1,38 +1,42 @@
-# Запуск и сборка для Windows x64
+# Build for Windows x64
 
-Для разработки используйте Python 3.13 x64. Команды PowerShell выполняются в корне репозитория.
+Use Python 3.13 x64. Run these PowerShell commands from the repository root.
 
-## Окружение
+## Development
 
 ~~~powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ~~~
 
-Для запуска из исходников добавьте [FFmpeg](https://ffmpeg.org/download.html) и [Deno](https://github.com/denoland/deno/releases) в PATH или положите ffmpeg.exe и deno.exe рядом с main.py. В v1.4 использованы FFmpeg 7.1 и Deno 2.9.8.
+For local playback and downloads, add [FFmpeg](https://ffmpeg.org/download.html) and [Deno](https://github.com/denoland/deno/releases) to PATH or place ffmpeg.exe and deno.exe next to main.py. The installer uses FFmpeg 7.1 and Deno 2.9.8.
 
 ~~~powershell
 .\.venv\Scripts\python.exe main.py
 ~~~
 
-## Онлайн-установщик
+The app uses the system language when no preference has been saved. English is the fallback. The installer writes its selection to _internal/language.txt. When running from source, the preference lives alongside main.py.
 
-Установите [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7.3 с русской локализацией и добавьте папку с ISCC.exe в PATH. Для сборки инсталлятора локальные копии ffmpeg.exe и deno.exe не требуются.
+English strings are the keys in ru.json. Keep numbered placeholders and formatting options consistent across both languages.
+
+## Online installer
+
+Install [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7.3 with Russian language support and add the folder containing ISCC.exe to PATH. Local copies of ffmpeg.exe and deno.exe are optional for building the installer.
 
 ~~~powershell
 .\.venv\Scripts\python.exe -m PyInstaller --clean --noconfirm Online.spec
 ISCC.exe Setup.iss
 ~~~
 
-Результат сборки находится в **dist/JumboCutDownloader-1.4-Setup.exe**. Промежуточный EXE в dist/JumboCutDownloader рассчитан на запуск после установки зависимостей.
+The distributable is **dist/JumboCutDownloader-1.5-Setup.exe**. The intermediate executable in dist/JumboCutDownloader needs the external packages provided by setup.
 
-Online.spec анализирует импорты yt-dlp, затем исключает его код и EJS из сборки. Setup.iss скачивает пакеты при установке и проверяет SHA-256. При смене версий обновите адреса и контрольные суммы в Setup.iss, а также зависимости в requirements.txt.
+Online.spec analyzes yt-dlp imports and excludes yt-dlp and EJS from the bundle. Setup.iss downloads the packages during installation and checks SHA-256 hashes. Update the URLs, checksums and requirements.txt together when changing versions.
 
-## Проверка
+## Smoke test
 
-1. Установите приложение в отдельную папку, запустите и проверьте читаемость списков.
-2. Загрузите в кэш тестовое видео длительностью от 22 секунд с частотой 25 кадров/с.
-3. Экспортируйте интервал 13–21 с отдельно и через список катов. Ожидается 8 секунд, 200 кадров.
-4. Повторите экспорт без звука и проверьте отсутствие аудиодорожки.
+1. Install in a separate folder. Check that the selected language carries over into the app. Test the language menu and dropdown contrast.
+2. Cache a 25 fps test video at least 22 seconds long.
+3. Export seconds 13 through 21 as a single clip and as part of a batch. Both should contain 200 frames and last 8 seconds.
+4. Repeat with audio disabled and verify that the output has no audio track.
 
-Не добавляйте в коммиты config.json, файлы cookies, журналы и содержимое папки dist.
+Keep configuration, cookies, logs and build output out of commits.

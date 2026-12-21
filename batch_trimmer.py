@@ -1,3 +1,4 @@
+from localization import tr_text
 import os
 import subprocess
 from PyQt6.QtCore import QThread, pyqtSignal
@@ -29,11 +30,11 @@ class BatchTrimWorker(QThread):
             total = len(self.cuts)
             saved_files = []
 
-            self.log_signal.emit(f"[Пакетная нарезка] Старт экспорта {total} катов...", "info")
+            self.log_signal.emit(tr_text('[Batch] Exporting {0} clips…', total), "info")
 
             for idx, (cut_num, s_sec, e_sec) in enumerate(self.cuts):
                 if self.is_cancelled:
-                    self.log_signal.emit("[Пакетная нарезка] Прервано пользователем.", "warning")
+                    self.log_signal.emit(tr_text('[Batch] Cancelled by user.'), "warning")
                     break
 
                 self.progress_signal.emit(idx + 1, total)
@@ -67,17 +68,17 @@ class BatchTrimWorker(QThread):
                     mb = os.path.getsize(out_path) / (1024 * 1024)
                     saved_files.append(out_path)
                     self.log_signal.emit(
-                        f"[Кат #{cut_num} Готов] {os.path.basename(out_path)} ({dur:.2f}с, {mb:.2f} МБ)", 
+                        tr_text('[Clip #{0}] Saved {1} ({2:.2f} s, {3:.2f} MB)', cut_num, os.path.basename(out_path), dur, mb),
                         "success"
                     )
                 else:
                     self.log_signal.emit(
-                        f"[Кат #{cut_num} Ошибка]: {stderr[-200:] if stderr else 'Сбой FFmpeg'}", 
+                        tr_text('[Clip #{0}] Error: {1}', cut_num, stderr[-200:] if stderr else tr_text('FFmpeg failed')),
                         "error"
                     )
 
             self.finished_signal.emit(saved_files)
 
         except Exception as e:
-            self.log_signal.emit(f"[Исключение пакетной нарезки]: {e}", "error")
+            self.log_signal.emit(tr_text('[Batch] Export failed: {0}', e), "error")
             self.error_signal.emit(str(e))

@@ -1,13 +1,19 @@
-# История версий
+# Changelog
+
+## [1.5](https://github.com/Andyrud/JumboCutDownloader/releases/tag/v1.5)
+
+- Choose English or Russian in setup and in the app. The installer sets the initial language.
+- Switch languages from the top bar. During a session the app saves your choice for the next launch so you can finish your work.
+- Updated the app, installer and project artwork with a separate silver J and blue download arrow.
 
 ## [1.4](https://github.com/Andyrud/JumboCutDownloader/releases/tag/v1.4)
 
-- Выпадающие списки получили тёмный фон и контрастное выделение.
-- При одиночной и пакетной нарезке из кэша или файла больше не захватываются лишние кадры от предыдущего ключевого кадра. Видео перекодируется в MP4 (H.264).
-- Онлайн-установщик для Windows скачивает yt-dlp, EJS, Deno и FFmpeg и проверяет контрольные суммы.
+- Improved text contrast in dropdown menus.
+- Fixed extra footage before the IN marker in single and batch exports from cached or downloaded videos. These clips are re-encoded as MP4 (H.264).
+- Added a Windows installer that downloads yt-dlp, EJS, Deno and FFmpeg and verifies their checksums.
 
 ## 1.3
 
-- Просмотр по ссылке и работа с временным кэшем.
-- Метки IN и OUT, покадровая подстройка и масштабирование таймлинии.
-- Выбор нескольких фрагментов для пакетного экспорта.
+- Stream playback and temporary caching.
+- IN and OUT markers, frame stepping and timeline zoom.
+- Batch export of selected clips.

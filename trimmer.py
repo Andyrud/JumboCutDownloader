@@ -1,3 +1,4 @@
+from localization import tr_text
 import os
 import subprocess
 from PyQt6.QtCore import QThread, pyqtSignal
@@ -20,7 +21,7 @@ def clip_extension(ext):
 
 def clip_command(ffmpeg, source, output, start, end, no_audio):
     if not 0 <= start < end:
-        raise ValueError("Проверьте границы фрагмента IN и OUT.")
+        raise ValueError(tr_text('Check the IN and OUT markers.'))
     # Accurate input seek discards frames before IN when encoding.
     cmd = [ffmpeg, "-y", "-ss", sec_to_timecode(start), "-i", source,
            "-t", sec_to_timecode(end - start)]
@@ -56,9 +57,9 @@ class TrimWorker(QThread):
             end_tc = sec_to_timecode(self.end_sec)
             duration = self.end_sec - self.start_sec
 
-            audio_mode_str = " (БЕЗ АУДИО)" if self.no_audio else ""
+            audio_mode_str = tr_text(' (NO AUDIO)') if self.no_audio else ""
             self.log_signal.emit(
-                f"[FFmpeg] Нарезка фрагмента{audio_mode_str}: {start_tc} ➜ {end_tc} (длина: {duration:.2f} сек)...", 
+                tr_text('[FFmpeg] Cutting clip{0}: {1} ➜ {2} ({3:.2f} s)…', audio_mode_str, start_tc, end_tc, duration),
                 "info"
             )
 
@@ -77,20 +78,20 @@ class TrimWorker(QThread):
             stdout, stderr = process.communicate()
 
             if process.returncode != 0:
-                self.log_signal.emit(f"[FFmpeg Ошибка]: {stderr[-500:] if stderr else 'Неизвестная ошибка'}", "error")
-                self.error_signal.emit("Ошибка обработки в FFmpeg.")
+                self.log_signal.emit(tr_text('[FFmpeg] Error: {0}', stderr[-500:] if stderr else tr_text('Unknown error')), "error")
+                self.error_signal.emit(tr_text('FFmpeg processing failed.'))
                 return
 
             if os.path.exists(self.output_file):
                 file_size_mb = os.path.getsize(self.output_file) / (1024 * 1024)
                 self.log_signal.emit(
-                    f"[FFmpeg Успех] Фрагмент сохранен: {os.path.basename(self.output_file)} ({file_size_mb:.2f} MB)", 
+                    tr_text('[FFmpeg] Saved clip: {0} ({1:.2f} MB)', os.path.basename(self.output_file), file_size_mb),
                     "success"
                 )
                 self.finished_signal.emit(self.output_file)
             else:
-                self.error_signal.emit("Файл клипа не найден после нарезки.")
+                self.error_signal.emit(tr_text('The exported clip could not be found.'))
 
         except Exception as e:
-            self.log_signal.emit(f"[Исключение нарезки]: {str(e)}", "error")
+            self.log_signal.emit(tr_text('[Export] Error: {0}', str(e)), "error")
             self.error_signal.emit(str(e))

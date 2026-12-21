@@ -1,17 +1,19 @@
 ﻿[Setup]
 AppId=JumboCutDownloader.Online
 AppName=Jumbo Cut Downloader
-AppVersion=1.4
+AppVersion=1.5
 DefaultDirName={localappdata}\Programs\Jumbo Cut Downloader
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 DisableProgramGroupPage=yes
 DisableWelcomePage=no
 WizardStyle=modern
+ShowLanguageDialog=yes
+UsePreviousLanguage=no
 SetupIconFile=jcd_icon.ico
 UninstallDisplayIcon={app}\JumboCutDownloader.exe
 OutputDir=dist
-OutputBaseFilename=JumboCutDownloader-1.4-Setup
+OutputBaseFilename=JumboCutDownloader-1.5-Setup
 Compression=lzma2/fast
 SolidCompression=yes
 ArchiveExtraction=full
@@ -19,14 +21,29 @@ ExtraDiskSpaceRequired=240000000
 CloseApplications=yes
 
 [Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Messages]
-WelcomeLabel2=Установщик скачает yt-dlp, модуль EJS, Deno и FFmpeg с PyPI и GitHub. Для этого потребуется подключение к интернету.%n%nВсе компоненты будут установлены в папку программы. Устанавливать Python отдельно не нужно.
-ReadyLabel2a=Нажмите «Установить», чтобы скачать компоненты, проверить их и установить программу.
+en.WelcomeLabel2=Setup will download yt-dlp, EJS, Deno and FFmpeg from PyPI and GitHub. An internet connection is required.%n%nAll components will be installed in the application folder. You do not need to install Python separately.
+en.ReadyLabel2a=Click Install to download and verify components, then install Jumbo Cut Downloader.
+ru.WelcomeLabel2=Установщик скачает yt-dlp, модуль EJS, Deno и FFmpeg с PyPI и GitHub. Для этого потребуется подключение к интернету.%n%nВсе компоненты будут установлены в папку программы. Устанавливать Python отдельно не нужно.
+ru.ReadyLabel2a=Нажмите «Установить», чтобы скачать компоненты, проверить их и установить программу.
+
+[CustomMessages]
+en.Launch=Launch Jumbo Cut Downloader
+ru.Launch=Запустить Jumbo Cut Downloader
+en.Components=Downloading components
+ru.Components=Загрузка компонентов
+en.Verify=Downloading and verifying files from PyPI and GitHub
+ru.Verify=Получение и проверка файлов с PyPI и GitHub
+en.Unpack=Extracting components…
+ru.Unpack=Распаковка компонентов…
+en.Failed=Could not prepare components. Check your connection and try again.
+ru.Failed=Не удалось подготовить компоненты. Проверьте подключение и повторите установку.
 
 [Tasks]
-Name: desktopicon; Description: "Создать ярлык на рабочем столе"; Flags: unchecked
+Name: desktopicon; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Files]
 Source: "dist\JumboCutDownloader\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
@@ -34,12 +51,15 @@ Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{tmp}\packages\*"; DestDir: "{app}\_internal"; Flags: external recursesubdirs ignoreversion
 Source: "{tmp}\video\imageio_ffmpeg\binaries\ffmpeg-win-x86_64-v7.1.exe"; DestDir: "{app}\_internal"; DestName: "ffmpeg.exe"; Flags: external ignoreversion
 
+Source: "languages\en.txt"; Languages: en; DestDir: "{app}\_internal"; DestName: "language.txt"; Flags: ignoreversion
+Source: "languages\ru.txt"; Languages: ru; DestDir: "{app}\_internal"; DestName: "language.txt"; Flags: ignoreversion
+
 [Icons]
 Name: "{userprograms}\Jumbo Cut Downloader"; Filename: "{app}\JumboCutDownloader.exe"
 Name: "{userdesktop}\Jumbo Cut Downloader"; Filename: "{app}\JumboCutDownloader.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\JumboCutDownloader.exe"; Description: "Запустить Jumbo Cut Downloader"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\JumboCutDownloader.exe"; Description: "{cm:Launch}"; Flags: postinstall nowait skipifsilent
 
 [Code]
 var
@@ -47,7 +67,7 @@ var
 
 procedure InitializeWizard;
 begin
-  Page := CreateDownloadPage('Загрузка компонентов', 'Получение и проверка файлов с PyPI и GitHub', nil);
+  Page := CreateDownloadPage(CustomMessage('Components'), CustomMessage('Verify'), nil);
   Page.ShowBaseNameInsteadOfUrl := True;
 end;
 
@@ -64,7 +84,7 @@ begin
   try
     try
       Page.Download;
-      Page.SetText('Распаковка компонентов…', '');
+      Page.SetText(CustomMessage('Unpack'), '');
       ExtractArchive(ExpandConstant('{tmp}\yt-dlp.zip'), ExpandConstant('{tmp}\packages'), '', True, nil);
       ExtractArchive(ExpandConstant('{tmp}\EJS.zip'), ExpandConstant('{tmp}\packages'), '', True, nil);
       ExtractArchive(ExpandConstant('{tmp}\Deno.zip'), ExpandConstant('{tmp}\packages'), '', True, nil);
@@ -73,11 +93,9 @@ begin
       Result := False;
       Log(GetExceptionMessage);
       if not Page.AbortedByUser then
-        SuppressibleMsgBox('Не удалось подготовить компоненты. Проверьте подключение и повторите установку.' + #13#10 + GetExceptionMessage, mbError, MB_OK, IDOK);
+        SuppressibleMsgBox(CustomMessage('Failed') + #13#10 + GetExceptionMessage, mbError, MB_OK, IDOK);
     end;
   finally
     Page.Hide;
   end;
 end;
-
-

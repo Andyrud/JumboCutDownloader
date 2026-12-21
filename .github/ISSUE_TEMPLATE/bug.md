@@ -1,18 +1,18 @@
 ---
-name: Сообщить об ошибке
-about: Помогите воспроизвести проблему в приложении или установщике
+name: Report a bug
+about: Help reproduce a problem in the app or installer
 ---
 
-**Версии программы и Windows**
+**App version, Windows version and interface language**
 
-**Что вы сделали и что произошло?**
+**Steps to reproduce**
 
-**Какой результат ожидали?**
+**Expected and actual results**
 
-**Для ошибок нарезки**
+**For clipping issues**
 
-Укажите режим просмотра, метки IN и OUT, фактическую длину клипа и частоту кадров, если она известна.
+Include the playback mode, IN and OUT times, actual clip length and frame rate if known.
 
-**Снимок экрана или журнал**
+**Screenshot or log**
 
-Перед отправкой удалите личные данные, закрытые ссылки, cookies и токены.
+Remove personal information, private links, cookies and tokens before posting.

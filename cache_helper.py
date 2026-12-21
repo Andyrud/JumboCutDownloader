@@ -1,3 +1,4 @@
+from localization import tr_text
 import os
 import tempfile
 import shutil
@@ -41,13 +42,13 @@ def get_cache_size_bytes() -> int:
 
 def format_bytes(b: int) -> str:
     if b <= 0:
-        return "0 МБ"
+        return tr_text('0 MB')
     elif b < 1024 * 1024:
-        return f"{b / 1024:.1f} КБ"
+        return tr_text('{0:.1f} KB', b / 1024)
     elif b < 1024 * 1024 * 1024:
-        return f"{b / (1024 * 1024):.1f} МБ"
+        return tr_text('{0:.1f} MB', b / (1024 * 1024))
     else:
-        return f"{b / (1024 * 1024 * 1024):.2f} ГБ"
+        return tr_text('{0:.2f} GB', b / (1024 * 1024 * 1024))
 
 def get_cache_size_str() -> str:
     return format_bytes(get_cache_size_bytes())

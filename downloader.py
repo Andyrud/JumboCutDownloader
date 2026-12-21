@@ -1,3 +1,4 @@
+from localization import tr_text
 import os
 import re
 import sys
@@ -19,15 +20,15 @@ class YtDlpLogger:
 
     def warning(self, msg):
         if "could not copy" in msg.lower() or "database is locked" in msg.lower() or "could not decrypt" in msg.lower():
-            self.log_signal.emit("[Куки] Браузер заблокировал файл куков. Закройте браузер или выберите Firefox / cookies.txt.", "warning")
+            self.log_signal.emit(tr_text('[Cookies] Browser cookies are locked. Close the browser or select Firefox or cookies.txt.'), "warning")
             return
-        self.log_signal.emit(f"Внимание: {msg}", "warning")
+        self.log_signal.emit(tr_text('Warning: {0}', msg), "warning")
 
     def error(self, msg):
         if "could not decrypt" in msg.lower() or "database is locked" in msg.lower():
-            self.log_signal.emit("[Куки Ошибка] База куков заблокирована. Закройте браузер или используйте Firefox / cookies.txt.", "error")
+            self.log_signal.emit(tr_text('[Cookies] Cookie database locked. Close the browser or select Firefox or cookies.txt.'), "error")
             return
-        self.log_signal.emit(f"Ошибка: {msg}", "error")
+        self.log_signal.emit(tr_text('Error: {0}', msg), "error")
 
 
 def get_base_ydl_opts(cookies_source: str, log_signal=None) -> dict:
@@ -53,11 +54,11 @@ def get_base_ydl_opts(cookies_source: str, log_signal=None) -> dict:
         if os.path.isfile(cookies_source):
             ydl_opts["cookiefile"] = cookies_source
             if log_signal:
-                log_signal.emit(f"[Куки] Используется файл: {os.path.basename(cookies_source)}", "info")
+                log_signal.emit(tr_text('[Cookies] File: {0}', os.path.basename(cookies_source)), "info")
         else:
             ydl_opts["cookiesfrombrowser"] = (cookies_source, None, None, None)
             if log_signal:
-                log_signal.emit(f"[Куки] Загрузка сессии браузера: {cookies_source.capitalize()}", "info")
+                log_signal.emit(tr_text('[Cookies] Loading {0} session', cookies_source.capitalize()), "info")
 
     return ydl_opts
 
@@ -77,7 +78,7 @@ class StreamInfoWorker(QThread):
 
     def run(self):
         try:
-            self.log_signal.emit("[Онлайн] Извлечение потока видео...", "info")
+            self.log_signal.emit(tr_text('[Stream] Finding a video stream…'), "info")
             ydl_opts = get_base_ydl_opts(self.cookies_source, self.log_signal)
             
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -96,7 +97,7 @@ class StreamInfoWorker(QThread):
                     # Prefer highest resolution available among progressive (e.g. 720p or best)
                     playable.sort(key=lambda x: (x.get("height") or 0, x.get("tbr") or 0), reverse=True)
                     stream_url = playable[0]["url"]
-                    self.log_signal.emit(f"[Онлайн] Выбран прямой поток {playable[0].get('resolution', 'HD')}", "success")
+                    self.log_signal.emit(tr_text('[Stream] Selected {0} stream', playable[0].get('resolution', 'HD')), "success")
                 elif "url" in info:
                     stream_url = info["url"]
                 elif formats:
@@ -104,23 +105,23 @@ class StreamInfoWorker(QThread):
                     stream_url = formats[-1].get("url", "")
 
                 if not stream_url:
-                    self.error_signal.emit("Не удалось получить прямой видеопоток для онлайн-просмотра.")
+                    self.error_signal.emit(tr_text('Could not find a video stream for playback.'))
                     return
 
                 meta = {
-                    "title": info.get("title", "Видеопоток"),
+                    "title": info.get("title", tr_text('Video stream')),
                     "duration": float(info.get("duration") or 0.0),
                     "fps": float(info.get("fps") or 30.0),
                     "id": info.get("id", ""),
                     "webpage_url": info.get("webpage_url", self.url),
                 }
 
-                self.log_signal.emit(f"[Онлайн] Поток готов к воспроизведению (Диск свободен, 0 MB занято)", "success")
+                self.log_signal.emit(tr_text('[Stream] Ready for playback'), "success")
                 self.stream_ready.emit(stream_url, meta)
 
         except Exception as e:
             err = str(e)
-            self.log_signal.emit(f"[Онлайн Ошибка] {err}", "error")
+            self.log_signal.emit(tr_text('[Stream] Error: {0}', err), "error")
             self.error_signal.emit(err)
 
 
@@ -154,20 +155,20 @@ class DownloadWorker(QThread):
             
             if is_clip:
                 dur = self.section_end - self.section_start
-                audio_note = " (БЕЗ АУДИО)" if (self.no_audio and self.quality != "mp3") else ""
+                audio_note = tr_text(' (NO AUDIO)') if (self.no_audio and self.quality != "mp3") else ""
                 self.log_signal.emit(
-                    f"[yt-dlp] Точечная загрузка ТОЛЬКО фрагмента{audio_note} ({dur:.2f} сек)... Весь ролик не скачивается!", 
+                    tr_text('[yt-dlp] Downloading only the selected clip{0} ({1:.2f} s)…', audio_note, dur),
                     "info"
                 )
             else:
-                audio_note = " (БЕЗ АУДИО)" if (self.no_audio and self.quality != "mp3") else ""
-                self.log_signal.emit(f"[yt-dlp] Загрузка полного видео{audio_note}: {self.url}", "info")
+                audio_note = tr_text(' (NO AUDIO)') if (self.no_audio and self.quality != "mp3") else ""
+                self.log_signal.emit(tr_text('[yt-dlp] Downloading full video{0}: {1}', audio_note, self.url), "info")
 
             ydl_opts = get_base_ydl_opts(self.cookies_source, self.log_signal)
 
             # Format selection
             if self.no_audio and self.quality != "mp3":
-                self.log_signal.emit("[yt-dlp] Режим без звука: скачивается только видеоряд.", "info")
+                self.log_signal.emit(tr_text('[yt-dlp] Downloading video without audio.'), "info")
                 if self.quality == "best":
                     fmt = "bestvideo/best"
                 elif self.quality == "1080":
@@ -261,38 +262,36 @@ class DownloadWorker(QThread):
                 size_mb = os.path.getsize(self.downloaded_path) / (1024 * 1024)
                 if is_clip:
                     self.log_signal.emit(
-                        f"[Успех] Фрагмент скачан: {os.path.basename(self.downloaded_path)} (Всего {size_mb:.2f} МБ!)", 
+                        tr_text('[Done] Clip downloaded: {0} ({1:.2f} MB)', os.path.basename(self.downloaded_path), size_mb),
                         "success"
                     )
                 else:
                     self.log_signal.emit(
-                        f"[Успех] Видео скачано: {os.path.basename(self.downloaded_path)} ({size_mb:.2f} МБ)", 
+                        tr_text('[Done] Video downloaded: {0} ({1:.2f} MB)', os.path.basename(self.downloaded_path), size_mb),
                         "success"
                     )
-                self.progress_signal.emit(100.0, "0.0 MB/s", "Готово")
+                self.progress_signal.emit(100.0, "0.0 MB/s", tr_text('Done'))
                 self.finished_signal.emit(self.downloaded_path)
             else:
-                self.error_signal.emit("Файл был скачан, но не найден на диске.")
+                self.error_signal.emit(tr_text('The downloaded file could not be found.'))
 
         except Exception as e:
             err = str(e)
             if "Sign in to confirm you're not a bot" in err:
                 msg = (
-                    "YouTube заблокировал анонимный запрос (бот-чек).\n\n"
-                    "Решение:\n"
-                    "В верхней панели выберите '🦊 Firefox (Куки)' или укажите cookies.txt."
+                    tr_text('YouTube requested verification.\n\nSelect Firefox in the top bar or specify a cookies.txt file.')
                 )
             elif "DPAPI" in err:
-                msg = "Браузер заблокировал доступ к кукам через DPAPI. Выберите 'Firefox' или файл cookies.txt."
+                msg = tr_text('The browser blocked cookie access via DPAPI. Select Firefox or a cookies.txt file.')
             else:
                 msg = err
 
-            self.log_signal.emit(f"Ошибка загрузки: {msg}", "error")
+            self.log_signal.emit(tr_text('Download failed: {0}', msg), "error")
             self.error_signal.emit(msg)
 
     def _progress_hook(self, d):
         if self.is_cancelled:
-            raise Exception("Загрузка отменена.")
+            raise Exception(tr_text('Download cancelled.'))
 
         status = d.get("status")
         if status == "downloading":
@@ -316,4 +315,4 @@ class DownloadWorker(QThread):
 
             self.progress_signal.emit(percent, speed_text, eta_text)
         elif status == "finished":
-            self.log_signal.emit("Фрагмент получен, финальная сборка...", "info")
+            self.log_signal.emit(tr_text('Finishing clip…'), "info")

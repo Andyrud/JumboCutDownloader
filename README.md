@@ -1,54 +1,56 @@
-![Jumbo Cut Downloader — покадровая нарезка онлайн-видео для Windows](docs/banner.svg)
+![Jumbo Cut Downloader for Windows](docs/banner.svg)
 
 <p align="center">
-  <a href="https://github.com/Andyrud/JumboCutDownloader/releases/download/v1.4/JumboCutDownloader-1.4-Setup.exe"><img src="docs/download.svg" width="320" alt="Скачать для Windows"></a><br>
-  <strong>v1.4 · Windows x64 · 49 МБ</strong><br>
-  <a href="https://github.com/Andyrud/JumboCutDownloader/releases">Все версии</a> ·
-  <a href="CHANGELOG.md">Что изменилось</a> ·
-  <a href="https://github.com/Andyrud/JumboCutDownloader/issues/new/choose">Сообщить об ошибке</a>
+  <a href="https://github.com/Andyrud/JumboCutDownloader/releases/download/v1.5/JumboCutDownloader-1.5-Setup.exe"><img src="docs/download.svg" width="320" alt="Download for Windows"></a><br>
+  <strong>v1.5 · Windows x64 · English and Russian</strong><br>
+  <a href="https://github.com/Andyrud/JumboCutDownloader/releases">All releases</a> ·
+  <a href="CHANGELOG.md">What's new</a> ·
+  <a href="https://github.com/Andyrud/JumboCutDownloader/issues/new/choose">Report an issue</a>
 </p>
 
-**Jumbo Cut Downloader** позволяет посмотреть видео по ссылке, отметить нужные моменты и сохранить каждый фрагмент отдельным файлом. Можно вырезать один эпизод прямо из потока или собрать несколько отрывков из одного видео и экспортировать их вместе.
+**Jumbo Cut Downloader** lets you preview a video from a link, mark the moments you want and save each clip as a separate file. Stream a single excerpt or cache a video to pick several clips and export them together.
 
-![Окно программы с тремя фрагментами. Выбран отрезок с 13-й по 21-ю секунду](docs/window.png)
+![Jumbo Cut Downloader with three clips and a selection from 13 to 21 seconds](docs/window.png)
 
-## Установка
+## Install
 
-Скачайте [установщик v1.4](https://github.com/Andyrud/JumboCutDownloader/releases/download/v1.4/JumboCutDownloader-1.4-Setup.exe) и запустите его. Понадобится интернет для загрузки yt-dlp, EJS, Deno и FFmpeg с PyPI и GitHub. Установщик сверит контрольные суммы файлов. Python отдельно устанавливать не нужно.
+[Download the Windows installer](https://github.com/Andyrud/JumboCutDownloader/releases/download/v1.5/JumboCutDownloader-1.5-Setup.exe) and choose English or Russian. Setup downloads yt-dlp, EJS, Deno and FFmpeg from PyPI and GitHub and verifies their SHA-256 checksums. You need an internet connection. Python is included.
 
-## Как вырезать фрагмент
+The app starts in the language you selected during setup. Use the language menu in the top bar to switch. If a link, video or export is active, the change takes effect the next time you open the app.
 
-1. Скопируйте ссылку на ролик и нажмите **Вставить**.
-2. Выберите **Онлайн** для быстрого просмотра или **Онлайн (кэш)** для повторной перемотки и пакетной нарезки.
-3. В начале фрагмента нажмите **I**, в конце — **O**. Чтобы подвинуть границу на один кадр, выберите её мышью и нажмите **←** или **→**.
-4. Нажмите **Скачать фрагмент**. Если нужна только картинка, предварительно отметьте **Без аудио**.
+## Save a clip
 
-![Приближённая шкала времени с метками I и O](docs/timeline.png)
+1. Copy a video link and click **Paste**.
+2. Choose **Stream** for direct playback or **Cache** for repeated seeking and batch export.
+3. Press **I** at the start and **O** at the end. Select a marker and use **←** or **→** to move it one frame at a time.
+4. Click **Download clip**. To save video without sound, check **No audio** first.
 
-**Для нескольких фрагментов** нажимайте **A** после каждой пары меток. Чтобы скорректировать границы, выберите отрезок в списке справа. Отметьте нужные строки и нажмите **Скачать выбранные каты**. Для этого режима дождитесь окончания загрузки в кэш или скачайте весь ролик.
+![Zoomed timeline with IN and OUT markers](docs/timeline.png)
 
-При нарезке из кэша программа перекодирует видео в MP4 (H.264). Так можно начать клип между ключевыми кадрами. Экспорт займёт больше времени, чем простое копирование потока.
+**For multiple clips**, press **A** after marking each range. Select a clip in the list to adjust its boundaries. Once the full video is cached or downloaded, check the clips you want and click **Export checked clips**.
+
+When cutting from a cached or downloaded video, the app re-encodes each clip as MP4 (H.264). This lets the clip start between keyframes. Re-encoding takes longer than copying the original stream.
 
 <details>
-<summary><strong>Горячие клавиши</strong></summary>
+<summary><strong>Keyboard shortcuts</strong></summary>
 
-| Клавиши | Действие |
+| Key | Action |
 | --- | --- |
-| Пробел | Воспроизведение и пауза |
-| I / O | Поставить начало и конец |
-| A | Добавить фрагмент в список |
-| ← / → | Сдвинуть выбранную метку на кадр |
-| Shift + ← / → | Сдвинуть на секунду |
-| Ctrl + Shift + ← / → | Сдвинуть на 10 секунд |
+| Space | Play or pause |
+| I / O | Mark the start or end |
+| A | Add a clip |
+| ← / → | Move the active marker by one frame |
+| Shift + ← / → | Move by one second |
+| Ctrl + Shift + ← / → | Move by ten seconds |
 
 </details>
 
-## Обратная связь
+## Feedback
 
-[Сообщите об ошибке или предложите функцию](https://github.com/Andyrud/JumboCutDownloader/issues/new/choose). Если прикладываете журнал, удалите из него личные пути, закрытые ссылки и данные авторизации.
+[Report a bug or suggest a feature](https://github.com/Andyrud/JumboCutDownloader/issues/new/choose). Remove private links, local paths and sign-in details before sharing logs.
 
-## Исходный код
+## Source code
 
-[Запуск и сборка для Windows](docs/BUILD.md) · [История версий](CHANGELOG.md) · [GNU GPL v3.0](LICENSE)
+[Build for Windows](docs/BUILD.md) · [Changelog](CHANGELOG.md) · [GNU GPL v3.0](LICENSE)
 
-Используйте программу для видео, которые вам разрешено скачивать и редактировать.
+Use this app only for videos you have permission to download and edit.

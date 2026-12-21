@@ -1,8 +1,8 @@
 ---
-name: Предложить функцию
-about: Расскажите, что сделало бы работу с видео удобнее
+name: Suggest a feature
+about: Tell us what would make video editing easier
 ---
 
-**Какую задачу вы решаете?**
+**What are you trying to do?**
 
-**Как вы хотели бы это делать в программе?**
+**How would you like to do it in Jumbo Cut Downloader?**
