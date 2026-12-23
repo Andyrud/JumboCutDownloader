@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.6.2](https://github.com/Andyrud/JumboCutDownloader/releases/tag/v1.6.2)
+
+- Show preview frames while dragging the playhead or IN/OUT markers in cached and downloaded videos. Resume playback on release only if it was playing before the drag.
+- Install matching versions of yt-dlp (2026.12.12) and EJS (0.9.0) for YouTube.
+
 ## [1.6.1](https://github.com/Andyrud/JumboCutDownloader/releases/tag/v1.6.1)
 
 - Desktop and Start menu shortcuts now use a dedicated versioned icon to avoid stale artwork after upgrades.

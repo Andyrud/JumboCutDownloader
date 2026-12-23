@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import QWidget
 class TimelineSlider(QWidget):
     inChanged = pyqtSignal(float, int)        # seconds, frame
     outChanged = pyqtSignal(float, int)       # seconds, frame
+    dragFinished = pyqtSignal()
     seekRequested = pyqtSignal(float)         # seconds
     activeHandleChanged = pyqtSignal(str)     # 'in', 'out', or 'playhead'
     addCutRequested = pyqtSignal()            # triggered on 'A' key press
@@ -351,6 +352,7 @@ class TimelineSlider(QWidget):
 
     def mouseReleaseEvent(self, event):
         self.dragging = None
+        self.dragFinished.emit()
         self.update()
 
     def keyPressEvent(self, event):

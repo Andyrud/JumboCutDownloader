@@ -3,7 +3,7 @@
 [Setup]
 AppId=JumboCutDownloader.Online
 AppName=Jumbo Cut Downloader
-AppVersion=1.6.1
+AppVersion=1.6.2
 DefaultDirName={localappdata}\Programs\Jumbo Cut Downloader
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -15,7 +15,7 @@ UsePreviousLanguage=no
 SetupIconFile=jcd_icon.ico
 UninstallDisplayIcon={app}\_internal\{#ShortcutIcon}
 OutputDir=dist
-OutputBaseFilename=JumboCutDownloader-1.6.1-Setup
+OutputBaseFilename=JumboCutDownloader-1.6.2-Setup
 Compression=lzma2/fast
 SolidCompression=yes
 ArchiveExtraction=full
@@ -87,8 +87,8 @@ begin
   Result := True;
   if CurPageID <> wpReady then Exit;
   Page.Clear;
-  Page.Add('https://files.pythonhosted.org/packages/7f/3d/16ea7d5638cf585991f2c5705e8083688dde633d32d0871f2404e0f4d827/yt_dlp-2026.10.26-py3-none-any.whl', 'yt-dlp.zip', 'a05c5b5d8562f7e8a62f5334348b406af4930d56d3a65f8021d14af0e22339ae');
-  Page.Add('https://files.pythonhosted.org/packages/e3/bd/520769863744b669440a924271a6159ddd82ad5ae26b4ac4d4b69e9f8d44/yt_dlp_ejs-0.8.0-py3-none-any.whl', 'EJS.zip', '79300e5fca7f937a1eeede11f0456862c1b41107ce1d726871e0207424f4bdb4');
+  Page.Add('https://files.pythonhosted.org/packages/c8/b0/648ddb4e9c0a03af66f85e363f8034def1ca281c48e73118238e00676299/yt_dlp-2026.12.12-py3-none-any.whl', 'yt-dlp.zip', '76b13e5485f34841bf10807be1103bb9d8e0551c0aef9aedbfd0e8eb69d9d974');
+  Page.Add('https://files.pythonhosted.org/packages/96/5b/283da7401a1450e3da44781dc95c6877ffb66769094e4cccf2a3f5443a66/yt_dlp_ejs-0.9.0-py3-none-any.whl', 'EJS.zip', '26645e3c6ef8cf9fe1ecd99fbbc56c4e2571ee00d0e405bf042b8ceeed55659b');
   Page.Add('https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-pc-windows-msvc.zip', 'Deno.zip', 'cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf');
   Page.Add('https://files.pythonhosted.org/packages/2c/c6/fa760e12a2483469e2bf5058c5faff664acf66cadb4df2ad6205b016a73d/imageio_ffmpeg-0.6.0-py3-none-win_amd64.whl', 'FFmpeg.zip', '02fa47c83703c37df6bfe4896aab339013f62bf02c5ebf2dce6da56af04ffc0a');
   Page.Show;

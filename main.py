@@ -110,6 +110,15 @@ class MainWindow(QMainWindow):
         self._apply_dark_theme()
         self._setup_shortcuts()
 
+        self._scrub_target = None
+        self._scrub_sent = None
+        self._resume_after_drag = False
+        self._seek_timer = QTimer(self)
+        self._seek_timer.setSingleShot(True)
+        self._seek_timer.timeout.connect(self._send_scrub)
+        self.video_widget.videoSink().videoFrameChanged.connect(self._preview_ready)
+        self.timeline_slider.dragFinished.connect(self._finish_scrub)
+        self.media_player.sourceChanged.connect(self._reset_scrub)
         self.media_player.positionChanged.connect(self._on_player_position_changed)
         self.media_player.durationChanged.connect(self._on_player_duration_changed)
 
@@ -1585,6 +1594,8 @@ class MainWindow(QMainWindow):
         is_playing = (self.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState)
         is_dragging = (self.timeline_slider.dragging is not None)
 
+        if self._scrub_target is not None:
+            return
         if self.is_looping and is_playing and not is_dragging:
             if pos_sec >= self.timeline_slider.out_sec - (0.5 / self.video_fps):
                 self.media_player.setPosition(int(round(self.timeline_slider.in_sec * 1000)))
@@ -1600,8 +1611,50 @@ class MainWindow(QMainWindow):
             self._update_time_display()
 
     def _on_seek_requested(self, sec: float):
-        self.media_player.setPosition(int(round(sec * 1000)))
+        player = self.media_player
+        ms = round(sec * 1000)
+        if self.timeline_slider.dragging and player.source().isLocalFile() and player.hasVideo():
+            if self._scrub_target is None:
+                self._resume_after_drag = player.isPlaying()
+                if self._resume_after_drag:
+                    player.pause()
+            # Seeking to duration itself can clear the final frame.
+            self._scrub_target = min(ms, max(0, player.duration() - round(500 / max(1, self.video_fps))))
+            self.timeline_slider.set_current_position(sec)
+            if not self._seek_timer.isActive():
+                self._send_scrub()
+        else:
+            player.setPosition(ms)
         self._update_time_display()
+
+    def _send_scrub(self):
+        # Keep just the latest request. A new seek cancels decoding in Qt.
+        if self._scrub_target is None or self._scrub_target == self._scrub_sent:
+            return
+        self._scrub_sent = self._scrub_target
+        if self.media_player.position() == self._scrub_sent:
+            return
+        self._seek_timer.start(800)  # recover if a frame is never delivered
+        self.media_player.setPosition(self._scrub_sent)
+
+    def _preview_ready(self, frame):
+        if self._scrub_sent is not None and frame.isValid():
+            self._seek_timer.start(16)
+
+    def _reset_scrub(self):
+        self._seek_timer.stop()
+        self._scrub_target = self._scrub_sent = None
+        self._resume_after_drag = False
+
+    def _finish_scrub(self):
+        if self._scrub_target is None:
+            return
+        target, sent, resume = self._scrub_target, self._scrub_sent, self._resume_after_drag
+        self._reset_scrub()
+        if target != sent:
+            self.media_player.setPosition(target)
+        if resume:
+            self.media_player.play()
 
     def _toggle_display_mode(self):
         if self.display_mode == "sec":

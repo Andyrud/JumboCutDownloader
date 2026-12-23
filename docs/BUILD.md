@@ -28,7 +28,7 @@ Install [Inno Setup](https://jrsoftware.org/isinfo.php) 6.7.3 with Russian langu
 ISCC.exe Setup.iss
 ~~~
 
-The distributable is **dist/JumboCutDownloader-1.6.1-Setup.exe**. The intermediate executable in dist/JumboCutDownloader needs the external packages provided by setup.
+The distributable is **dist/JumboCutDownloader-1.6.2-Setup.exe**. The intermediate executable in dist/JumboCutDownloader needs the external packages provided by setup.
 
 Online.spec analyzes yt-dlp imports and excludes yt-dlp and EJS from the bundle. Setup.iss downloads the packages during installation and checks SHA-256 hashes. Update the URLs, checksums and requirements.txt together when changing versions.
 
